@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { HaEntity, HaServiceCatalog } from "../api";
 import type { PermissionGroup, ServicePermissionGroup, StatePermissionGroup } from "../lib/permissionGroups";
 import { cn } from "../lib/utils";
+import { DomainPicker, type DomainOption } from "./DomainPicker";
 import { SearchableMultiSelect } from "./SearchableMultiSelect";
 import { Button } from "./ui/button";
 
@@ -64,21 +65,32 @@ export function DomainPermissionEditor({
   const [selectedId, setSelectedId] = useState(groups[0]?.id ?? "light");
   const selectedGroup = groups.find((group) => group.id === selectedId) ?? groups[0];
 
-  const domainOptions = useMemo(
-    () =>
-      Array.from(
-        new Set([
-          ...commonDomains,
-          ...services.map((service) => service.domain),
-          ...entities.map((entity) => entity.domain)
-        ])
-      ).sort(),
-    [entities, services]
-  );
+  const domainOptions = useMemo<DomainOption[]>(() => {
+    const entityCounts = new Map<string, number>();
+    entities.forEach((entity) =>
+      entityCounts.set(entity.domain, (entityCounts.get(entity.domain) ?? 0) + 1)
+    );
 
-  const availableDomains = domainOptions.filter(
-    (domain) => !groups.some((group) => group.kind === "service" && group.domain === domain)
-  );
+    const addedDomains = new Set(
+      groups.flatMap((group) => (group.kind === "service" ? [group.domain] : []))
+    );
+
+    return Array.from(
+      new Set([
+        ...commonDomains,
+        ...services.map((service) => service.domain),
+        ...entities.map((entity) => entity.domain)
+      ])
+    )
+      .sort()
+      .map((domain) => ({
+        domain,
+        serviceCount: servicesForDomain(domain, services).length,
+        entityCount: entityCounts.get(domain) ?? 0,
+        added: addedDomains.has(domain)
+      }));
+  }, [entities, groups, services]);
+
   const hasStateGroup = groups.some((group) => group.kind === "state");
 
   useEffect(() => {
@@ -98,9 +110,7 @@ export function DomainPermissionEditor({
     setSelectedId(nextGroups[0]?.id ?? "light");
   };
 
-  const addServiceGroup = () => {
-    const domain = availableDomains[0];
-    if (!domain) return;
+  const addServiceGroup = (domain: string) => {
     const nextGroup = serviceGroup(domain, services);
     onChange([...groups, nextGroup]);
     setSelectedId(nextGroup.id);
@@ -153,18 +163,13 @@ export function DomainPermissionEditor({
           })}
         </div>
 
-        <div className="mt-3 grid gap-2">
-          <Button
-            size="sm"
-            variant="secondary"
-            disabled={disabled || availableDomains.length === 0}
-            onClick={addServiceGroup}
-          >
-            Add domain
-          </Button>
-          <Button size="sm" variant="secondary" disabled={disabled || hasStateGroup} onClick={addStateGroup}>
-            Add state reads
-          </Button>
+        <div className="mt-4 border-t border-[var(--border)] pt-3">
+          <DomainPicker options={domainOptions} onSelect={addServiceGroup} disabled={disabled} />
+          <div className="mt-3">
+            <Button size="sm" variant="secondary" disabled={disabled || hasStateGroup} onClick={addStateGroup}>
+              Add state reads
+            </Button>
+          </div>
         </div>
       </aside>
 
