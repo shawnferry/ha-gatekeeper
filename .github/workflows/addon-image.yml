@@ -28,7 +28,8 @@ env:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    # Playwright 1.60 does not support the ubuntu-latest (26.04) runner image yet.
+    runs-on: ubuntu-24.04
     env:
       DATABASE_URL: "file:${{ github.workspace }}/ci.db"
     steps:
