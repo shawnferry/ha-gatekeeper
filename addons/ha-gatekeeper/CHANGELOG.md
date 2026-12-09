@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Admin entity picker now supports text/`*`/`?` matching, domain and label filters,
+  multi-select, and select-all actions that store concrete entity IDs only.
+- Admin entity catalog now reads Home Assistant labels from the registry and shows
+  direct and inherited (device/area) labels.
+- Permission validation now rejects wildcard or non-canonical entity IDs such as
+  `all`, `*`, and `light.*`. Existing rows with those values are ignored until the
+  token permissions are edited and saved again.
+
 ## 0.3.0
 
 - Redesigned the admin console while keeping the original slate-and-teal light and dark themes and

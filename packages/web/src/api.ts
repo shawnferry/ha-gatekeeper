@@ -42,10 +42,18 @@ export type HaServiceCatalog = {
   services: string[];
 };
 
+export type HaLabel = {
+  labelId: string;
+  name: string;
+};
+
 export type HaEntity = {
   entityId: string;
   domain: string;
   name: string;
+  stateAvailable?: boolean;
+  directLabelIds?: string[];
+  effectiveLabelIds?: string[];
 };
 
 export type QuickSetupPayload = {
@@ -156,7 +164,12 @@ export const api = {
     "/admin/ha/services"
   ),
   haEntities: (domain?: string) =>
-    apiFetch<{ entities: HaEntity[]; cached?: boolean }>(
+    apiFetch<{
+      entities: HaEntity[];
+      labels?: HaLabel[];
+      labelsAvailable?: boolean;
+      cached?: boolean;
+    }>(
       domain ? `/admin/ha/entities?domain=${encodeURIComponent(domain)}` : "/admin/ha/entities"
     )
 };

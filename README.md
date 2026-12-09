@@ -30,6 +30,8 @@ The screenshots use demonstration entities and tokens.
 [Mobile setup](docs/assets/screenshot-mobile-setup.png) ·
 [Mobile activity](docs/assets/screenshot-mobile-activity.png)
 
+![Entity selection filtered by a Home Assistant label, with concrete matching entities selected](docs/assets/screenshot-entity-selection.png)
+
 ## Home Assistant Add-on
 
 HA Gatekeeper can be installed as a custom Home Assistant add-on by adding this repository URL to the Home Assistant add-on store:

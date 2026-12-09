@@ -27,6 +27,12 @@ export type TokenPermissionRule =
       allowNoEntity: false;
     };
 
+const ENTITY_ID_PATTERN = /^[a-z0-9_]+\.[a-z0-9_]+$/;
+
+export function isValidEntityId(value: string): boolean {
+  return ENTITY_ID_PATTERN.test(value);
+}
+
 export type TokenPermissionInput =
   | {
       kind: "service";
@@ -82,7 +88,7 @@ export function serializePermission(input: TokenPermissionInput): Omit<TokenPerm
 
 export function parsePermission(record: TokenPermissionRecord): TokenPermissionRule | null {
   const entityIds = parseStringArray(record.entityIds);
-  if (!entityIds) {
+  if (!entityIds || !entityIds.every(isValidEntityId)) {
     return null;
   }
 
