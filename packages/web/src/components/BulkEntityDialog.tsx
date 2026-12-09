@@ -155,6 +155,15 @@ export function BulkEntityDialog({
     setSelectedIds((previous) => previous.filter((entityId) => controllableIds.has(entityId)));
   }
 
+  function removeDomain(domain: string): void {
+    const domainIds = new Set(
+      activeSelectedEntities
+        .filter((entity) => entity.domain === domain)
+        .map((entity) => entity.entityId)
+    );
+    setSelectedIds((previous) => previous.filter((entityId) => !domainIds.has(entityId)));
+  }
+
   function handleAdd(): void {
     if (!canAdd) {
       return;
@@ -304,9 +313,20 @@ export function BulkEntityDialog({
                 {activeSelectedEntities.length === 1 ? "entity" : "entities"} across{" "}
                 {selectedDomains.length} {selectedDomains.length === 1 ? "domain" : "domains"}
               </p>
+              <p className="mt-1 text-xs text-[var(--muted)]">
+                {selectedEntities.length} selected total
+                {mode === "service"
+                  ? ` · ${activeSelectedEntities.length} controllable`
+                  : ""}
+              </p>
 
               {mode === "service" ? (
                 <div className="mt-3 space-y-3">
+                  <p className="text-xs text-[var(--muted)]">
+                    Services are granted per domain group. Every entity in a group shares the
+                    same allowed services.
+                  </p>
+
                   {newDomains.length === 0 ? (
                     <p className="text-xs text-[var(--muted)]">
                       All selected domains already have groups. Their services stay unchanged.
@@ -351,15 +371,25 @@ export function BulkEntityDialog({
                         <div key={domain} className="rounded-md border border-[var(--border)] p-2">
                           <div className="flex items-center justify-between gap-2">
                             <span className="text-xs font-semibold">{domain}</span>
-                            <span className="text-xs text-[var(--muted)]">
-                              {domainEntities.length}{" "}
-                              {domainEntities.length === 1 ? "entity" : "entities"}
+                            <span className="flex items-center gap-2 text-xs text-[var(--muted)]">
+                              <span>
+                                {domainEntities.length}{" "}
+                                {domainEntities.length === 1 ? "entity" : "entities"}
+                              </span>
+                              <button
+                                type="button"
+                                className="text-[var(--muted)] hover:text-[var(--foreground)] hover:underline"
+                                onClick={() => removeDomain(domain)}
+                              >
+                                Remove
+                              </button>
                             </span>
                           </div>
 
                           {existing && existing.kind === "service" ? (
                             <p className="mt-1 text-xs text-[var(--muted)]">
-                              Existing services: {existing.services.join(", ") || "none"}
+                              Existing services apply to the whole group and are unchanged:{" "}
+                              {existing.services.join(", ") || "none"}.
                             </p>
                           ) : domainServices.length === 0 ? (
                             <p className="mt-1 text-xs text-[var(--warning)]">
@@ -390,6 +420,13 @@ export function BulkEntityDialog({
                               })}
                             </div>
                           )}
+
+                          {!existing && domainServices.length > 0 ? (
+                            <p className="mt-1 text-xs text-[var(--muted)]">
+                              Selected services apply to all {domainEntities.length} entities in
+                              this new group.
+                            </p>
+                          ) : null}
                         </div>
                       );
                     })}

@@ -290,6 +290,9 @@ export function DomainPermissionEditor({
 
             <div className="space-y-2">
               <p className="text-xs font-semibold uppercase text-[var(--muted)]">Allowed services</p>
+              <p className="text-xs text-[var(--muted)]">
+                These services apply to every selected {selectedGroup.domain} entity in this group.
+              </p>
               <div className="flex flex-wrap gap-2">
                 {serviceOptions.length === 0 ? (
                   <p className="text-sm text-[var(--muted)]">No services are available for this domain.</p>
