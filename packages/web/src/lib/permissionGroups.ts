@@ -142,7 +142,15 @@ export function buildAccessSummary(groups: PermissionGroup[]): AccessSummary {
   const lines: string[] = [];
 
   for (const group of serviceGroups) {
-    if (group.services.length > 0) {
+    if (group.services.length === 0) {
+      continue;
+    }
+
+    if (group.entityIds.length === 0 && group.allowNoEntity) {
+      lines.push(
+        `Call ${group.domain} services without an entity target: ${joinWords(group.services)}.`
+      );
+    } else {
       lines.push(`Control selected ${group.domain} entities with ${joinWords(group.services)}.`);
     }
   }

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.4
+
+- The zero-entity domain preview can now add an entity-less service group with
+  explicitly selected services.
+
 ## 0.3.3
 
 - Show the existing selection as an "N already selected" badge and restore the
