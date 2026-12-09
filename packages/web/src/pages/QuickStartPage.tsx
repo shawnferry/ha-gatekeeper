@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type {
   HaEntity,
+  HaLabel,
   HaServiceCatalog,
   QuickSetupPayload,
   QuickSetupResult,
@@ -24,6 +25,8 @@ import { ErrorNotice } from "../components/Feedback";
 
 export function QuickStartPage({
   entities,
+  labels,
+  labelsAvailable,
   services,
   isLoadingEntities,
   hasEntityError,
@@ -35,6 +38,8 @@ export function QuickStartPage({
   hasSubmitError,
 }: {
   entities: HaEntity[];
+  labels: HaLabel[];
+  labelsAvailable: boolean;
   services: HaServiceCatalog[];
   isLoadingEntities: boolean;
   hasEntityError: boolean;
@@ -168,6 +173,8 @@ export function QuickStartPage({
                   groups={groups}
                   onChange={setGroups}
                   entities={entities}
+                  labels={labels}
+                  labelsAvailable={labelsAvailable}
                   services={services}
                   disabled={isSubmitting || isLoadingEntities || hasEntityError}
                 />

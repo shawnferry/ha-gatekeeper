@@ -2,6 +2,7 @@ import { useState } from "react";
 import type {
   Client,
   HaEntity,
+  HaLabel,
   HaServiceCatalog,
   TokenPermission,
 } from "../api";
@@ -29,6 +30,8 @@ import {
 type TokensPageProps = {
   clients: Client[];
   entities: HaEntity[];
+  labels: HaLabel[];
+  labelsAvailable: boolean;
   services: HaServiceCatalog[];
   issuedKey: string | null;
   isLoading: boolean;
@@ -55,6 +58,8 @@ function summarizeClient(client: Client): string {
 export function TokensPage({
   clients,
   entities,
+  labels,
+  labelsAvailable,
   services,
   issuedKey,
   isLoading,
@@ -362,6 +367,8 @@ export function TokensPage({
                         groups={draftGroups}
                         onChange={setDraftGroups}
                         entities={entities}
+                        labels={labels}
+                        labelsAvailable={labelsAvailable}
                         services={services}
                         disabled={isMutating || !canEditPermissions}
                       />
