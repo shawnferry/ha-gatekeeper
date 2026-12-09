@@ -4,6 +4,11 @@ import { prisma } from "./db.js";
 import { env } from "./env.js";
 import { fetchHaEntities, fetchHaServices } from "./ha.js";
 import {
+  buildEntityCatalog,
+  getHaRegistrySnapshot,
+  type HaEntityCatalog
+} from "./haRegistry.js";
+import {
   auditQuerySchema,
   createClientSchema,
   loginSchema,
@@ -58,8 +63,8 @@ function normalizeClient(client: any) {
 export const adminRoutes: FastifyPluginAsync = async (app) => {
   let haServiceCache: { data: Awaited<ReturnType<typeof fetchHaServices>>; expiresAt: number } | null =
     null;
-  let haEntityCache: { data: Awaited<ReturnType<typeof fetchHaEntities>>; expiresAt: number } | null =
-    null;
+  let haEntityCache: { data: HaEntityCatalog; expiresAt: number } | null = null;
+  let haEntityInflight: Promise<HaEntityCatalog> | null = null;
 
   // Scoped to this plugin (not global) so only routes that opt in via `config.rateLimit`
   // are limited. Trusted-ingress requests are allow-listed: in add-on mode every browser
@@ -190,24 +195,58 @@ export const adminRoutes: FastifyPluginAsync = async (app) => {
       return;
     }
 
+    const query = (request.query ?? {}) as { domain?: string; refresh?: string };
     const now = Date.now();
-    if (!haEntityCache || haEntityCache.expiresAt <= now) {
+    const refresh = query.refresh === "1" || query.refresh === "true";
+    let cached = true;
+
+    if (refresh || !haEntityCache || haEntityCache.expiresAt <= now) {
+      cached = false;
+
+      if (!haEntityInflight) {
+        haEntityInflight = (async () => {
+          const states = await fetchHaEntities();
+          let snapshot = null;
+
+          try {
+            snapshot = await getHaRegistrySnapshot({
+              baseUrl: env.HA_BASE_URL,
+              token: env.HA_TOKEN,
+              addonMode: env.HA_GATEKEEPER_ADDON
+            });
+          } catch (err) {
+            // Labels are an admin convenience for filtering. Exact entity IDs still work when
+            // the registry is unavailable, so fall back to state-only catalog entries.
+            request.log.warn({ err }, "ha_registry_failed");
+          }
+
+          return buildEntityCatalog(states, snapshot);
+        })().finally(() => {
+          haEntityInflight = null;
+        });
+      }
+
       try {
-        const entities = await fetchHaEntities();
-        haEntityCache = { data: entities, expiresAt: now + 60_000 };
+        const catalog = await haEntityInflight;
+        haEntityCache = { data: catalog, expiresAt: Date.now() + 60_000 };
       } catch (err) {
         request.log.error({ err }, "ha_entities_failed");
         return reply.status(502).send({ ok: false, error: "ha_entities_failed" });
       }
     }
 
-    const domain =
-      typeof request.query === "object" ? (request.query as { domain?: string }).domain : undefined;
-    const payload = domain
-      ? haEntityCache.data.filter((entity) => entity.domain === domain)
-      : haEntityCache.data;
+    const catalog = haEntityCache!.data;
+    const entities = query.domain
+      ? catalog.entities.filter((entity) => entity.domain === query.domain)
+      : catalog.entities;
 
-    return reply.send({ ok: true, entities: payload, cached: true });
+    return reply.send({
+      ok: true,
+      entities,
+      labels: catalog.labels,
+      labelsAvailable: catalog.labelsAvailable,
+      cached
+    });
   });
 
   app.get("/clients", async (request, reply) => {

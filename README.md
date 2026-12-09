@@ -24,14 +24,14 @@ Placeholder image. Replace this file with a real screenshot when ready.
 HA Gatekeeper can be installed as a custom Home Assistant add-on by adding this repository URL to the Home Assistant add-on store:
 
 ```text
-https://github.com/wookingwoo/ha-gatekeeper
+https://github.com/shawnferry/ha-gatekeeper
 ```
 
 The add-on uses Home Assistant Ingress for the admin UI and the Supervisor API proxy for Home Assistant access, so add-on installs do not require a Home Assistant long-lived access token.
 
 The public Gatekeeper API port is disabled by default. To allow trusted LAN agents to call it directly, enable the `expose_api` add-on option, map container port `8080/tcp` in the Home Assistant **Network** section, and use a generated Gatekeeper bearer token.
 
-Add-on releases use prebuilt GHCR images at `ghcr.io/wookingwoo/ha-gatekeeper`, tagged by add-on version.
+Add-on releases use prebuilt GHCR images at `ghcr.io/shawnferry/ha-gatekeeper`, tagged by add-on version.
 
 ## Local Development
 
@@ -94,9 +94,13 @@ The e2e suite expects the local admin password from `E2E_ADMIN_PASSWORD`, or
 
 1. Log in to the admin dashboard.
 1. Use Quick Start to create a token.
-1. Select the exact Home Assistant entities and services the token can use.
+1. Find entities with the picker's text search, domain filter, and label filter. Search supports `*` and `?` wildcards.
+1. Use **Select all** to add the current matches as concrete entity IDs. Future entities are not included automatically.
+1. Select the exact Home Assistant services the token can use.
 1. Share only the generated gatekeeper bearer token with the caller.
 1. Edit, rotate, disable, or delete the token later from the Tokens view.
+
+Labels are used to filter the entity picker. They are not stored as permission grants and are not forwarded as Home Assistant targets.
 
 Each token has its own permission rules. For example, one token can allow `light.turn_on` and `light.turn_off` for `light.living_room`, allow `fan.turn_on` and `fan.turn_off` for `fan.bathroom`, and allow state reads for `binary_sensor.window`.
 
@@ -158,7 +162,7 @@ curl http://localhost:8080/api/states/binary_sensor.window \
   -H "Authorization: Bearer <GATEKEEPER_CLIENT_KEY>"
 ```
 
-Gatekeeper only allows requests that match an active token permission. Service calls must match the requested domain, service, and entity allowlist. State reads must match an explicitly allowed entity. Requests using unsupported service targets such as `area_id`, `device_id`, `floor_id`, or `label_id`, missing entity IDs, or entities outside the token allowlist are rejected before reaching Home Assistant. Entity-less service calls must be explicitly enabled in the token permission.
+Gatekeeper only allows requests that match an active token permission. Service calls must match the requested domain, service, and entity allowlist. State reads must match an explicitly allowed entity. Requests using unsupported service targets such as `area_id`, `device_id`, `floor_id`, or `label_id`, missing entity IDs, or entities outside the token allowlist are rejected before reaching Home Assistant. Wildcard targets such as `all` or `light.*` are rejected; callers must send concrete entity IDs. Entity-less service calls must be explicitly enabled in the token permission.
 
 ## MCP Adapter
 

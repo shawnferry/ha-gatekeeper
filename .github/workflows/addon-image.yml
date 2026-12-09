@@ -23,7 +23,7 @@ permissions:
   packages: write
 
 env:
-  IMAGE_NAME: ghcr.io/wookingwoo/ha-gatekeeper
+  IMAGE_NAME: ghcr.io/shawnferry/ha-gatekeeper
 
 jobs:
   test:

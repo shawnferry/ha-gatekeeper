@@ -1,5 +1,12 @@
 import { useMemo, useState } from "react";
-import type { HaEntity, HaServiceCatalog, QuickSetupPayload, QuickSetupResult, TokenPermission } from "../api";
+import type {
+  HaEntity,
+  HaLabel,
+  HaServiceCatalog,
+  QuickSetupPayload,
+  QuickSetupResult,
+  TokenPermission
+} from "../api";
 import { AccessSummary } from "../components/AccessSummary";
 import { DomainPermissionEditor } from "../components/DomainPermissionEditor";
 import { HomeAssistantTokenHelp } from "../components/HomeAssistantTokenHelp";
@@ -39,6 +46,8 @@ function makeCurl(permissions: TokenPermission[]): string {
 
 export function QuickStartPage({
   entities,
+  labels,
+  labelsAvailable,
   services,
   isLoadingEntities,
   hasEntityError,
@@ -49,6 +58,8 @@ export function QuickStartPage({
   isSubmitting
 }: {
   entities: HaEntity[];
+  labels: HaLabel[];
+  labelsAvailable: boolean;
   services: HaServiceCatalog[];
   isLoadingEntities: boolean;
   hasEntityError: boolean;
@@ -243,6 +254,8 @@ export function QuickStartPage({
               groups={groups}
               onChange={setGroups}
               entities={entities}
+              labels={labels}
+              labelsAvailable={labelsAvailable}
               services={services}
               disabled={isSubmitting || isLoadingEntities || hasEntityError}
             />

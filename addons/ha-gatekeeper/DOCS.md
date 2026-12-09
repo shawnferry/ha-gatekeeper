@@ -6,14 +6,14 @@
 1. Open the add-on store menu and add this repository URL:
 
    ```text
-   https://github.com/wookingwoo/ha-gatekeeper
+   https://github.com/shawnferry/ha-gatekeeper
    ```
 
 1. Install **HA Gatekeeper**.
 1. Start the add-on.
 1. Open the web UI from the add-on page.
 
-The first install requires the GHCR image for add-on version `0.1.0` to be published by the release workflow after this add-on packaging is merged to `main`. A branch containing the add-on files is not enough by itself if the matching `ghcr.io/wookingwoo/ha-gatekeeper:0.1.0` image has not been published yet.
+The first install requires the `0.3.0` GHCR image to be published by the release workflow after the fork changes are merged to `main`. A branch containing the add-on files is not enough by itself if the matching `ghcr.io/shawnferry/ha-gatekeeper:0.3.0` image has not been published yet.
 
 ## Home Assistant Authentication
 
@@ -29,9 +29,14 @@ Use the admin UI to:
 
 - Create Gatekeeper bearer tokens.
 - Limit each token to selected service calls and state reads.
+- Find entities with text/`*`/`?` search, a domain filter, and label filters, then add current matches with **Select all**.
 - Rotate, disable, or delete tokens.
 - Review the audit log.
 - Download an agent setup bundle for a token.
+
+**Select all** stores the concrete entity IDs that currently match. It does not create a wildcard rule, so entities added later are not included automatically. Labels filter the picker only; label targets are still rejected by the public API.
+
+Label filtering reads the Home Assistant label, entity, device, and area registries over the WebSocket API. If that connection is unavailable, exact entity selection still works and label filtering is disabled.
 
 The agent setup bundle contains endpoint details, allowed capabilities, example requests, and optional token material depending on the bundle settings. Share it only with the agent or operator that should receive that token.
 
@@ -54,7 +59,7 @@ Supported public API endpoints:
 - `POST /api/services/:domain/:service`
 - `GET /api/states/:entityId`
 
-Every public API request still requires `Authorization: Bearer <GATEKEEPER_TOKEN>`. HA Gatekeeper checks the token status and matching permission before forwarding service calls or state reads to Home Assistant.
+Every public API request still requires `Authorization: Bearer <GATEKEEPER_TOKEN>`. HA Gatekeeper checks the token status and matching permission before forwarding service calls or state reads to Home Assistant. Wildcard targets such as `all` or `light.*` are rejected; send concrete entity IDs.
 
 Interactive Swagger/OpenAPI docs for these endpoints are served at `/api/documentation` on the same mapped LAN port (e.g. `http://homeassistant.local:4283/api/documentation`), whenever the API itself is reachable. The docs need no separate login -- the route shapes are already public in this open-source repo -- but every request the UI sends still needs a valid bearer token via its **Authorize** button.
 

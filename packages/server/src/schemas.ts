@@ -1,11 +1,16 @@
 import { z } from "zod";
 
+const entityIdSchema = z
+  .string()
+  .min(1)
+  .regex(/^[a-z0-9_]+\.[a-z0-9_]+$/, "invalid_entity_id");
+
 export const serviceTokenPermissionSchema = z
   .object({
     kind: z.literal("service"),
     domain: z.string().min(1),
     services: z.array(z.string().min(1)).min(1),
-    entityIds: z.array(z.string().min(1)).default([]),
+    entityIds: z.array(entityIdSchema).default([]),
     allowNoEntity: z.boolean().default(false)
   })
   .refine((permission) => permission.allowNoEntity || permission.entityIds.length > 0, {
@@ -14,7 +19,7 @@ export const serviceTokenPermissionSchema = z
 
 export const stateTokenPermissionSchema = z.object({
   kind: z.literal("state"),
-  entityIds: z.array(z.string().min(1)).min(1)
+  entityIds: z.array(entityIdSchema).min(1)
 });
 
 export const tokenPermissionSchema = z.union([
