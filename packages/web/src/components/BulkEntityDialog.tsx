@@ -6,6 +6,7 @@ import type {
 } from "../lib/permissionGroups";
 import {
   commonServicesForDomains,
+  hasServiceActions,
   servicesForDomain
 } from "../lib/serviceCatalog";
 import { uniqueEntityIds } from "../lib/entityFilter";
@@ -86,9 +87,32 @@ export function BulkEntityDialog({
       .filter((entity): entity is HaEntity => Boolean(entity));
   }, [entities, selectedIds]);
 
+  const controllableDomains = useMemo(() => {
+    const domains = new Set<string>();
+    for (const entity of entities) {
+      if (hasServiceActions(entity.domain, services)) {
+        domains.add(entity.domain);
+      }
+    }
+    return domains;
+  }, [entities, services]);
+
+  const serviceSelectedEntities = useMemo(
+    () => selectedEntities.filter((entity) => controllableDomains.has(entity.domain)),
+    [controllableDomains, selectedEntities]
+  );
+
+  const readOnlySelectedEntities = useMemo(
+    () => selectedEntities.filter((entity) => !controllableDomains.has(entity.domain)),
+    [controllableDomains, selectedEntities]
+  );
+
+  const activeSelectedEntities =
+    mode === "service" ? serviceSelectedEntities : selectedEntities;
+
   const selectedDomains = useMemo(
-    () => Array.from(new Set(selectedEntities.map((entity) => entity.domain))).sort(),
-    [selectedEntities]
+    () => Array.from(new Set(activeSelectedEntities.map((entity) => entity.domain))).sort(),
+    [activeSelectedEntities]
   );
 
   const newDomains = useMemo(
@@ -120,10 +144,15 @@ export function BulkEntityDialog({
       const existing = existingGroups.get(domain);
       return existing ? existing.services.length === 0 : servicesForNewDomain(domain).length === 0;
     });
-  const canAdd = selectedEntities.length > 0 && !hasServiceGap;
+  const canAdd = activeSelectedEntities.length > 0 && !hasServiceGap;
 
   if (!open) {
     return null;
+  }
+
+  function removeReadOnlySelections(): void {
+    const controllableIds = new Set(serviceSelectedEntities.map((entity) => entity.entityId));
+    setSelectedIds((previous) => previous.filter((entityId) => controllableIds.has(entityId)));
   }
 
   function handleAdd(): void {
@@ -140,7 +169,7 @@ export function BulkEntityDialog({
           const existing = existingGroups.get(domain);
           return {
             domain,
-            entityIds: selectedEntities
+            entityIds: activeSelectedEntities
               .filter((entity) => entity.domain === domain)
               .map((entity) => entity.entityId),
             services:
@@ -156,10 +185,10 @@ export function BulkEntityDialog({
   }
 
   const addLabel =
-    selectedEntities.length === 0
+    activeSelectedEntities.length === 0
       ? "Add entities"
-      : `Add ${selectedEntities.length} ${
-          selectedEntities.length === 1 ? "entity" : "entities"
+      : `Add ${activeSelectedEntities.length} ${
+          activeSelectedEntities.length === 1 ? "entity" : "entities"
         }${
           mode === "service" && selectedDomains.length > 0
             ? ` across ${selectedDomains.length} ${
@@ -204,6 +233,10 @@ export function BulkEntityDialog({
               onChange={setSelectedIds}
               domain={null}
               allowDomainFilter
+              allowedDomains={mode === "service" ? controllableDomains : undefined}
+              emptyText={
+                mode === "service" ? "No controllable entities match" : "No matching entities"
+              }
               onSelectAll={(entityIds) =>
                 setSelectedIds((previous) => uniqueEntityIds([...previous, ...entityIds]))
               }
@@ -240,15 +273,35 @@ export function BulkEntityDialog({
                 <span>
                   Service control
                   <span className="block text-xs text-[var(--muted)]">
-                    Create or extend one group per domain.
+                    Create or extend one group per domain. Read-only domains are skipped.
                   </span>
                 </span>
               </label>
             </div>
 
+            {mode === "service" && readOnlySelectedEntities.length > 0 ? (
+              <div className="rounded-md border border-[var(--warning-border)] bg-[var(--warning-soft)] p-3 text-xs text-[var(--warning)]">
+                <p>
+                  {readOnlySelectedEntities.length}{" "}
+                  {readOnlySelectedEntities.length === 1
+                    ? "selected entity is in a domain without service actions and will be skipped."
+                    : "selected entities are in domains without service actions and will be skipped."}
+                </p>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  className="mt-2"
+                  onClick={removeReadOnlySelections}
+                >
+                  Remove read-only selections
+                </Button>
+              </div>
+            ) : null}
+
             <div className="rounded-md border border-[var(--border)] bg-[var(--surface-muted)] p-3 text-sm">
               <p className="font-medium">
-                {selectedEntities.length} {selectedEntities.length === 1 ? "entity" : "entities"} across{" "}
+                {activeSelectedEntities.length}{" "}
+                {activeSelectedEntities.length === 1 ? "entity" : "entities"} across{" "}
                 {selectedDomains.length} {selectedDomains.length === 1 ? "domain" : "domains"}
               </p>
 
@@ -289,7 +342,7 @@ export function BulkEntityDialog({
                   <div className="space-y-3">
                     {selectedDomains.map((domain) => {
                       const existing = existingGroups.get(domain);
-                      const domainEntities = selectedEntities.filter(
+                      const domainEntities = activeSelectedEntities.filter(
                         (entity) => entity.domain === domain
                       );
                       const domainServices = servicesForDomain(domain, services);

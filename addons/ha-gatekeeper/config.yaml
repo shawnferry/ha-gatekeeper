@@ -1,5 +1,5 @@
 name: HA Gatekeeper
-version: "0.3.0"
+version: "0.3.1"
 slug: ha_gatekeeper
 description: Scoped, audited Gatekeeper tokens for Home Assistant service access.
 url: https://github.com/shawnferry/ha-gatekeeper

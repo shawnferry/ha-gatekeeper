@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { commonServicesForDomains, servicesForDomain } from "./serviceCatalog.js";
+import {
+  commonServicesForDomains,
+  hasServiceActions,
+  servicesForDomain
+} from "./serviceCatalog.js";
 
 const services = [
   { domain: "light", services: ["turn_on", "turn_off", "toggle"] },
@@ -31,4 +35,11 @@ test("falls back to known domain defaults when the service catalog has no entry"
     "close_cover",
     "stop_cover"
   ]);
+});
+
+test("identifies domains that can be used for service control", () => {
+  assert.equal(hasServiceActions("switch", services), true);
+  assert.equal(hasServiceActions("cover", services), true);
+  assert.equal(hasServiceActions("sensor", services), false);
+  assert.equal(hasServiceActions("binary_sensor", services), false);
 });

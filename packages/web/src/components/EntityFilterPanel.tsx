@@ -20,6 +20,7 @@ type EntityFilterPanelProps = {
   onChange: (values: string[]) => void;
   domain?: string | null;
   allowDomainFilter?: boolean;
+  allowedDomains?: ReadonlySet<string>;
   onSelectAll?: (entityIds: string[]) => void;
   confirmDescription?: string;
   disabled?: boolean;
@@ -42,6 +43,7 @@ export function EntityFilterPanel({
   onChange,
   domain = null,
   allowDomainFilter,
+  allowedDomains,
   onSelectAll,
   confirmDescription,
   disabled,
@@ -59,36 +61,44 @@ export function EntityFilterPanel({
     setDomainFilter(domainFilterEnabled ? "all" : domain ?? "all");
     setQuery("");
     setSelectedLabelIds([]);
-  }, [domain, domainFilterEnabled]);
+  }, [allowedDomains, domain, domainFilterEnabled]);
 
   const labelNameById = useMemo(
     () => new Map(labels.map((label) => [label.labelId, label.name])),
     [labels]
   );
 
+  const visibleEntities = useMemo(
+    () =>
+      allowedDomains
+        ? entities.filter((entity) => allowedDomains.has(entity.domain))
+        : entities,
+    [allowedDomains, entities]
+  );
+
   const domains = useMemo(
-    () => Array.from(new Set(entities.map((entity) => entity.domain))).sort(),
-    [entities]
+    () => Array.from(new Set(visibleEntities.map((entity) => entity.domain))).sort(),
+    [visibleEntities]
   );
 
   const labelCounts = useMemo(() => {
     const counts = new Map<string, number>();
-    for (const entity of entities) {
+    for (const entity of visibleEntities) {
       for (const labelId of new Set(entity.effectiveLabelIds ?? [])) {
         counts.set(labelId, (counts.get(labelId) ?? 0) + 1);
       }
     }
     return counts;
-  }, [entities]);
+  }, [visibleEntities]);
 
   const filtered = useMemo(
     () =>
       filterEntities(
-        entities,
+        visibleEntities,
         { query, domain: domainFilter, labelIds: selectedLabelIds },
         labelNameById
       ),
-    [domainFilter, entities, labelNameById, query, selectedLabelIds]
+    [domainFilter, labelNameById, query, selectedLabelIds, visibleEntities]
   );
 
   const selectedSet = useMemo(() => new Set(values), [values]);
@@ -96,6 +106,12 @@ export function EntityFilterPanel({
     () => new Map(entities.map((entity) => [entity.entityId, entity])),
     [entities]
   );
+  const visibleEntityIds = useMemo(
+    () => new Set(visibleEntities.map((entity) => entity.entityId)),
+    [visibleEntities]
+  );
+  const visibleSelectedCount = values.filter((entityId) => visibleEntityIds.has(entityId)).length;
+  const hiddenSelectedCount = values.length - visibleSelectedCount;
 
   const matchingIds = useMemo(
     () => filtered.map((entity) => entity.entityId),
@@ -264,7 +280,8 @@ export function EntityFilterPanel({
 
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted)]">
         <span>
-          {filtered.length} matching, {values.length} selected
+          {filtered.length} matching, {visibleSelectedCount} selected
+          {hiddenSelectedCount > 0 ? ` (+${hiddenSelectedCount} hidden)` : ""}
           {hiddenMatchCount > 0 ? ` (showing first ${RESULT_LIMIT})` : ""}
         </span>
         <div className="flex flex-wrap gap-2">
