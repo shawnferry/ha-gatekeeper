@@ -120,6 +120,9 @@ export default function App() {
         ? "loading"
         : "connected";
 
+  const labels = entitiesQuery.data?.labels ?? [];
+  const labelsAvailable = entitiesQuery.data?.labelsAvailable ?? labels.length > 0;
+
   return (
     <AppShell
       activeTab={tab}
@@ -130,6 +133,8 @@ export default function App() {
       {tab === "Quick Start" ? (
         <QuickStartPage
           entities={entitiesQuery.data?.entities ?? []}
+          labels={labels}
+          labelsAvailable={labelsAvailable}
           services={servicesQuery.data?.services ?? []}
           isLoadingEntities={entitiesQuery.isLoading || servicesQuery.isLoading}
           hasEntityError={entitiesQuery.isError || servicesQuery.isError}
@@ -148,6 +153,8 @@ export default function App() {
         <TokensPage
           clients={clientsQuery.data?.clients ?? []}
           entities={entitiesQuery.data?.entities ?? []}
+          labels={labels}
+          labelsAvailable={labelsAvailable}
           services={servicesQuery.data?.services ?? []}
           issuedKey={issuedKey}
           onRotate={(clientId) => rotateKeyMutation.mutate(clientId)}

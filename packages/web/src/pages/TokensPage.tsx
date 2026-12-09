@@ -1,5 +1,5 @@
 import { Fragment, useState } from "react";
-import type { Client, HaEntity, HaServiceCatalog, TokenPermission } from "../api";
+import type { Client, HaEntity, HaLabel, HaServiceCatalog, TokenPermission } from "../api";
 import { DomainPermissionEditor } from "../components/DomainPermissionEditor";
 import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
@@ -31,6 +31,8 @@ function summarizeClient(client: Client): string {
 export function TokensPage({
   clients,
   entities,
+  labels,
+  labelsAvailable,
   services,
   issuedKey,
   onRotate,
@@ -39,6 +41,8 @@ export function TokensPage({
 }: {
   clients: Client[];
   entities: HaEntity[];
+  labels: HaLabel[];
+  labelsAvailable: boolean;
   services: HaServiceCatalog[];
   issuedKey: string | null;
   onRotate: (id: string) => void;
@@ -184,6 +188,8 @@ export function TokensPage({
                             groups={draftGroups}
                             onChange={setDraftGroups}
                             entities={entities}
+                            labels={labels}
+                            labelsAvailable={labelsAvailable}
                             services={services}
                           />
                           <div className="flex flex-wrap justify-end gap-2">

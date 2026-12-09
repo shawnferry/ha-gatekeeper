@@ -1,3 +1,5 @@
+import { isValidEntityId } from "./permissions.js";
+
 type EntityExtractResult =
   | { ok: true; entityIds: string[] }
   | { ok: false; error: "invalid_body" | "invalid_target" | "invalid_entity_id" | "unsupported_target" };
@@ -55,7 +57,7 @@ export function extractRequestedEntityIds(body: Record<string, unknown>): Entity
 
   const entityIds = new Set<string>();
   const topLevelEntityIds = normalizeStringList(body.entity_id);
-  if (topLevelEntityIds === null) {
+  if (topLevelEntityIds === null || !topLevelEntityIds.every(isValidEntityId)) {
     return { ok: false, error: "invalid_entity_id" };
   }
   topLevelEntityIds.forEach((entityId) => entityIds.add(entityId));
@@ -69,7 +71,7 @@ export function extractRequestedEntityIds(body: Record<string, unknown>): Entity
     }
 
     const targetEntityIds = normalizeStringList(body.target.entity_id);
-    if (targetEntityIds === null) {
+    if (targetEntityIds === null || !targetEntityIds.every(isValidEntityId)) {
       return { ok: false, error: "invalid_entity_id" };
     }
     targetEntityIds.forEach((entityId) => entityIds.add(entityId));

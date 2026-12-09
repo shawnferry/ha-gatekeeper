@@ -113,6 +113,19 @@ test("extractRequestedEntityIds merges distinct top-level and target entity ids"
   assert.deepEqual(result.ok ? result.entityIds.sort() : [], ["light.a", "light.b"]);
 });
 
+for (const value of ["all", "*", "light.*", "light.kitchen*"]) {
+  test(`extractRequestedEntityIds rejects wildcard entity target ${value}`, () => {
+    assert.deepEqual(extractRequestedEntityIds({ entity_id: value }), {
+      ok: false,
+      error: "invalid_entity_id"
+    });
+    assert.deepEqual(extractRequestedEntityIds({ target: { entity_id: value } }), {
+      ok: false,
+      error: "invalid_entity_id"
+    });
+  });
+}
+
 test("extractRequestedEntityIds checks top-level unsupported targets before entity_id validity", () => {
   const result = extractRequestedEntityIds({ area_id: "kitchen", entity_id: 123 });
   assert.deepEqual(result, { ok: false, error: "unsupported_target" });

@@ -91,6 +91,23 @@ test("blocks state reads when the client has no state permission at all", () => 
   assert.deepEqual(match, { ok: false, error: "forbidden" });
 });
 
+test("ignores stored permission records with wildcard or non-canonical entity IDs", () => {
+  assert.equal(
+    parsePermission({
+      ...livingRoomControl,
+      entityIds: JSON.stringify(["all"])
+    }),
+    null
+  );
+  assert.equal(
+    parsePermission({
+      ...livingRoomControl,
+      entityIds: JSON.stringify(["light.*"])
+    }),
+    null
+  );
+});
+
 test("serializes a service permission for storage", () => {
   assert.deepEqual(
     serializePermission({

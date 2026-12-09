@@ -59,6 +59,7 @@ export function AccessSummary({
 
         <div className="rounded-md border border-[var(--warning-border)] bg-[var(--warning-soft)] p-3 text-xs text-[var(--warning)]">
           Area, device, floor, and label targets are blocked before requests reach Home Assistant.
+          Labels here only filter which concrete entities you select.
         </div>
 
         <Button className="w-full" disabled={!canSubmit || isSubmitting} onClick={onSubmit}>

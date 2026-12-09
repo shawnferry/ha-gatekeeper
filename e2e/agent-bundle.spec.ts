@@ -44,13 +44,25 @@ async function mockAdminApi(page: Page): Promise<void> {
       json: {
         ok: true,
         entities: [
-          { entityId: "light.living_room", domain: "light", name: "Living Room" },
+          {
+            entityId: "light.living_room",
+            domain: "light",
+            name: "Living Room",
+            stateAvailable: true,
+            directLabelIds: ["guest"],
+            effectiveLabelIds: ["guest"]
+          },
           {
             entityId: "sensor.living_room_temperature",
             domain: "sensor",
-            name: "Living Room Temperature"
+            name: "Living Room Temperature",
+            stateAvailable: true,
+            directLabelIds: [],
+            effectiveLabelIds: []
           }
-        ]
+        ],
+        labels: [{ labelId: "guest", name: "Guest" }],
+        labelsAvailable: true
       }
     });
   });
@@ -58,6 +70,26 @@ async function mockAdminApi(page: Page): Promise<void> {
     await route.fulfill({ json: { ok: true, client, apiKey: "hgk_live_secret" } });
   });
 }
+
+
+
+test("label search adds only the currently matching concrete service entity", async ({ page }) => {
+  await mockAdminApi(page);
+
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Create scoped access", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Find entities across domains" }).click();
+  await page.getByLabel("Add label filter").selectOption("guest");
+
+  const addMatching = page.getByRole("button", { name: "Select all 1 matching" });
+  await expect(addMatching).toBeEnabled();
+  await addMatching.click();
+  await page.getByRole("radio", { name: /Service control/ }).check();
+  await page.getByRole("button", { name: "Add 1 entity across 1 domain" }).click();
+
+  await expect(page.getByRole("button", { name: "light 1" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Living Room" })).toBeVisible();
+});
 
 test("issued token can download an agent setup bundle and opt into live-token warning", async ({
   page

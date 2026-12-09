@@ -1,32 +1,23 @@
 import { useEffect, useMemo, useState } from "react";
-import type { HaEntity, HaServiceCatalog } from "../api";
+import type { HaEntity, HaLabel, HaServiceCatalog } from "../api";
 import type { PermissionGroup, ServicePermissionGroup, StatePermissionGroup } from "../lib/permissionGroups";
+import { uniqueEntityIds } from "../lib/entityFilter";
+import { commonDomains, servicesForDomain } from "../lib/serviceCatalog";
 import { cn } from "../lib/utils";
+import { BulkEntityDialog, type BulkEntityAdd } from "./BulkEntityDialog";
 import { DomainPicker, type DomainOption } from "./DomainPicker";
-import { SearchableMultiSelect } from "./SearchableMultiSelect";
+import { EntityPicker } from "./EntityPicker";
 import { Button } from "./ui/button";
-
-const commonDomains = ["light", "switch", "script", "fan", "cover", "button"];
-const fallbackServices: Record<string, string[]> = {
-  light: ["turn_on", "turn_off", "toggle"],
-  switch: ["turn_on", "turn_off"],
-  script: ["turn_on"],
-  fan: ["turn_on", "turn_off", "toggle"],
-  cover: ["open_cover", "close_cover", "stop_cover"],
-  button: ["press"]
-};
 
 type DomainPermissionEditorProps = {
   groups: PermissionGroup[];
   onChange: (groups: PermissionGroup[]) => void;
   entities: HaEntity[];
+  labels: HaLabel[];
+  labelsAvailable?: boolean;
   services: HaServiceCatalog[];
   disabled?: boolean;
 };
-
-function servicesForDomain(domain: string, services: HaServiceCatalog[]): string[] {
-  return services.find((entry) => entry.domain === domain)?.services ?? fallbackServices[domain] ?? [];
-}
 
 function serviceGroup(domain: string, services: HaServiceCatalog[]): ServicePermissionGroup {
   const domainServices = servicesForDomain(domain, services);
@@ -59,10 +50,13 @@ export function DomainPermissionEditor({
   groups,
   onChange,
   entities,
+  labels,
+  labelsAvailable,
   services,
   disabled
 }: DomainPermissionEditorProps) {
   const [selectedId, setSelectedId] = useState(groups[0]?.id ?? "light");
+  const [bulkOpen, setBulkOpen] = useState(false);
   const selectedGroup = groups.find((group) => group.id === selectedId) ?? groups[0];
 
   const domainOptions = useMemo<DomainOption[]>(() => {
@@ -122,19 +116,74 @@ export function DomainPermissionEditor({
     setSelectedId(nextGroup.id);
   };
 
+  const handleBulkAdd = (addition: BulkEntityAdd) => {
+    if (addition.kind === "state") {
+      const existing = groups.find(
+        (group): group is StatePermissionGroup => group.kind === "state"
+      );
+
+      if (existing) {
+        onChange(
+          groups.map((group) =>
+            group.id === existing.id
+              ? {
+                  ...existing,
+                  entityIds: uniqueEntityIds([...existing.entityIds, ...addition.entityIds])
+                }
+              : group
+          )
+        );
+        setSelectedId(existing.id);
+      } else {
+        const nextGroup: StatePermissionGroup = {
+          id: "state",
+          kind: "state",
+          entityIds: uniqueEntityIds(addition.entityIds)
+        };
+        onChange([...groups, nextGroup]);
+        setSelectedId(nextGroup.id);
+      }
+      return;
+    }
+
+    const nextGroups = [...groups];
+    for (const domainAddition of addition.domains) {
+      const index = nextGroups.findIndex(
+        (group) => group.kind === "service" && group.domain === domainAddition.domain
+      );
+
+      if (index >= 0) {
+        const existing = nextGroups[index] as ServicePermissionGroup;
+        nextGroups[index] = {
+          ...existing,
+          entityIds: uniqueEntityIds([...existing.entityIds, ...domainAddition.entityIds])
+        };
+      } else {
+        nextGroups.push({
+          id: domainAddition.domain,
+          kind: "service",
+          domain: domainAddition.domain,
+          services: domainAddition.services,
+          entityIds: uniqueEntityIds(domainAddition.entityIds),
+          allowNoEntity: false
+        });
+      }
+    }
+
+    onChange(nextGroups);
+    const lastDomain = addition.domains[addition.domains.length - 1]?.domain;
+    if (lastDomain) {
+      setSelectedId(lastDomain);
+    }
+  };
+
   const serviceOptions =
     selectedGroup?.kind === "service" ? servicesForDomain(selectedGroup.domain, services) : [];
-  const entityOptions = entities
-    .filter((entity) => selectedGroup?.kind === "state" || entity.domain === selectedGroup?.domain)
-    .map((entity) => ({
-      value: entity.entityId,
-      label: entity.name || entity.entityId,
-      description: entity.entityId
-    }));
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[220px_1fr]">
-      <aside className="rounded-lg border border-[var(--border)] bg-[var(--surface-muted)] p-3">
+    <>
+      <div className="grid gap-4 lg:grid-cols-[220px_1fr]">
+        <aside className="rounded-lg border border-[var(--border)] bg-[var(--surface-muted)] p-3">
         <div className="mb-3 flex items-center justify-between gap-3">
           <p className="text-xs font-semibold uppercase text-[var(--muted)]">Domains</p>
           <span className="text-xs text-[var(--muted)]">{groups.length} groups</span>
@@ -165,9 +214,17 @@ export function DomainPermissionEditor({
 
         <div className="mt-4 border-t border-[var(--border)] pt-3">
           <DomainPicker options={domainOptions} onSelect={addServiceGroup} disabled={disabled} />
-          <div className="mt-3">
+          <div className="mt-3 space-y-2">
             <Button size="sm" variant="secondary" disabled={disabled || hasStateGroup} onClick={addStateGroup}>
               Add state reads
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={disabled}
+              onClick={() => setBulkOpen(true)}
+            >
+              Find entities across domains
             </Button>
           </div>
         </div>
@@ -199,13 +256,15 @@ export function DomainPermissionEditor({
               <label className="text-xs font-semibold uppercase text-[var(--muted)]">
                 Readable entities
               </label>
-              <SearchableMultiSelect
+              <EntityPicker
+                entities={entities}
+                labels={labels}
+                labelsAvailable={labelsAvailable}
                 values={selectedGroup.entityIds}
-                onValuesChange={(entityIds) => replaceGroup({ ...selectedGroup, entityIds })}
-                options={entityOptions}
-                placeholder="Select entities"
-                searchPlaceholder="Search by name or entity ID"
-                emptyText="No matching entities"
+                onChange={(entityIds) => replaceGroup({ ...selectedGroup, entityIds })}
+                domain={null}
+                allowDomainFilter
+                confirmDescription="These entities will be added for state reads."
                 disabled={disabled}
               />
             </div>
@@ -270,13 +329,16 @@ export function DomainPermissionEditor({
               <label className="text-xs font-semibold uppercase text-[var(--muted)]">
                 Allowed entities
               </label>
-              <SearchableMultiSelect
+              <EntityPicker
+                entities={entities}
+                labels={labels}
+                labelsAvailable={labelsAvailable}
                 values={selectedGroup.entityIds}
-                onValuesChange={(entityIds) => replaceGroup({ ...selectedGroup, entityIds })}
-                options={entityOptions}
-                placeholder="Select entities"
-                searchPlaceholder="Search by name or entity ID"
-                emptyText="No matching entities"
+                onChange={(entityIds) => replaceGroup({ ...selectedGroup, entityIds })}
+                domain={selectedGroup.domain}
+                confirmDescription={`These entities will be added to ${selectedGroup.domain} with ${
+                  selectedGroup.services.join(", ") || "no services"
+                }.`}
                 disabled={disabled}
               />
             </div>
@@ -299,7 +361,19 @@ export function DomainPermissionEditor({
             </label>
           </div>
         )}
-      </section>
-    </div>
+        </section>
+      </div>
+
+      <BulkEntityDialog
+        open={bulkOpen}
+        entities={entities}
+        labels={labels}
+        labelsAvailable={labelsAvailable}
+        services={services}
+        groups={groups}
+        onClose={() => setBulkOpen(false)}
+        onAdd={handleBulkAdd}
+      />
+    </>
   );
 }

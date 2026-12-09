@@ -15,9 +15,7 @@ A single-container API gateway for Home Assistant that issues limited, audited b
 
 ## Screenshots
 
-![Admin Dashboard (placeholder)](docs/assets/screenshot-admin-dashboard.png)
-
-Placeholder image. Replace this file with a real screenshot when ready.
+![Entity selection filtered by a Home Assistant label, with concrete matching entities selected](docs/assets/screenshot-entity-selection.png)
 
 ## Home Assistant Add-on
 
@@ -94,9 +92,13 @@ The e2e suite expects the local admin password from `E2E_ADMIN_PASSWORD`, or
 
 1. Log in to the admin dashboard.
 1. Use Quick Start to create a token.
-1. Select the exact Home Assistant entities and services the token can use.
+1. Find entities with text search, domain filters, and Home Assistant label filters. Search supports `*` and `?` patterns; these patterns only filter the current catalog.
+1. Use **Select all** to add current matches as concrete entity IDs; later entities are not included automatically.
+1. Select the Home Assistant services the token can use for those entities.
 1. Share only the generated gatekeeper bearer token with the caller.
 1. Edit, rotate, disable, or delete the token later from the Tokens view.
+
+Entity labels and inherited device/area labels can filter the entity picker. Labels are not stored as permission grants or forwarded as Home Assistant targets. If the Home Assistant registry WebSocket is unavailable, exact entity selection still works, but label filters are disabled.
 
 Each token has its own permission rules. For example, one token can allow `light.turn_on` and `light.turn_off` for `light.living_room`, allow `fan.turn_on` and `fan.turn_off` for `fan.bathroom`, and allow state reads for `binary_sensor.window`.
 
@@ -158,7 +160,7 @@ curl http://localhost:8080/api/states/binary_sensor.window \
   -H "Authorization: Bearer <GATEKEEPER_CLIENT_KEY>"
 ```
 
-Gatekeeper only allows requests that match an active token permission. Service calls must match the requested domain, service, and entity allowlist. State reads must match an explicitly allowed entity. Requests using unsupported service targets such as `area_id`, `device_id`, `floor_id`, or `label_id`, missing entity IDs, or entities outside the token allowlist are rejected before reaching Home Assistant. Entity-less service calls must be explicitly enabled in the token permission.
+Gatekeeper only allows requests that match an active token permission. Service calls must match the requested domain, service, and entity allowlist. State reads must match an explicitly allowed entity. Requests using unsupported service targets such as `area_id`, `device_id`, `floor_id`, or `label_id`, missing entity IDs, or entities outside the token allowlist are rejected before reaching Home Assistant. Wildcard targets such as `all` or `light.*` are rejected; callers must send concrete entity IDs. Entity-less service calls must be explicitly enabled in the token permission.
 
 ## MCP Adapter
 
