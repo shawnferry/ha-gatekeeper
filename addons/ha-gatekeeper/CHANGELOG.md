@@ -1,8 +1,23 @@
 # Changelog
 
 <<<<<<< HEAD
+<<<<<<< HEAD
 ## Unreleased
 =======
+=======
+## 0.3.2
+
+- Clarified selection counts with total selected versus matching entities, and
+  changed the bulk action to "Add N matching to selection".
+- Added a **Selected only** filter for reviewing and editing existing entity
+  selections.
+- Added per-domain clear/remove actions in the entity picker and cross-domain
+  bulk review.
+- Clarified that service permissions apply to the whole domain group.
+- Added an access report with per-domain entity × service tables, and included
+  the same permission matrix in `AGENT_USAGE.md`.
+
+>>>>>>> 750989b (feat(web): improve selection review and add access report)
 ## 0.3.1
 
 - Service-control bulk add now filters out domains without service actions and

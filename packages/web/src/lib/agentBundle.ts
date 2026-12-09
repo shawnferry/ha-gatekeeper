@@ -1,4 +1,5 @@
 import type { TokenPermission } from "../api.js";
+import { buildAccessReport, type AccessReport } from "./accessReport.js";
 import { createZip, type ZipSourceFile } from "./zip.js";
 
 export const TOKEN_PLACEHOLDER = "<GATEKEEPER_TOKEN>";
@@ -185,6 +186,7 @@ function buildUsageMarkdown(
   capabilities: AgentCapabilities,
   generatedAt: string
 ): string {
+  const accessReport = buildAccessReport(input.permissions);
   const serviceLines = capabilities.serviceActions.length
     ? capabilities.serviceActions.map(formatServiceAction).join("\n")
     : "- No service calls are allowed.";
@@ -218,6 +220,12 @@ Token mode: ${tokenMode}
 
 ${serviceLines}
 
+## Permission matrix
+
+Services are granted per domain group. Every listed entity has the marked services.
+
+${buildPermissionMatrix(accessReport)}
+
 ## Allowed state reads
 
 ${stateLines}
@@ -245,6 +253,36 @@ ${stateExample}
 - Never ask for, store, or expose the Home Assistant long-lived token.
 - Refuse actions that require unsupported target selectors or permissions not listed above.
 ${input.tokenMode === "included" && input.liveToken ? "- This bundle contains a live Gatekeeper bearer token; store and share it as a secret.\n" : ""}`;
+}
+
+function buildPermissionMatrix(report: AccessReport): string {
+  if (report.domains.length === 0) {
+    return "- No service permissions.";
+  }
+
+  return report.domains
+    .map((domain) => {
+      const services = domain.services;
+      const header = `| Entity | ${services.join(" | ")} |`;
+      const separator = `| --- | ${services.map(() => "---").join(" | ")} |`;
+      const rows = domain.entities.map((entity) => {
+        const cells = services.map((service) =>
+          entity.services.includes(service) ? "X" : ""
+        );
+        return `| ${entity.entityId} | ${cells.join(" | ")} |`;
+      });
+      const noEntityLine =
+        domain.noEntityServices.length > 0
+          ? `\nEntity-less calls allowed: ${domain.noEntityServices.join(", ")}\n`
+          : "";
+
+      if (rows.length === 0) {
+        return `### ${domain.domain}\n\nNo entity-scoped services.${noEntityLine}`;
+      }
+
+      return `### ${domain.domain}\n\n${header}\n${separator}\n${rows.join("\n")}\n${noEntityLine}`;
+    })
+    .join("\n");
 }
 
 function buildOpenApi(input: AgentBundleInput, capabilities: AgentCapabilities): object {
