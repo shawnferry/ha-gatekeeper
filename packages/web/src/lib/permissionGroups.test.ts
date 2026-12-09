@@ -141,7 +141,7 @@ test("summarizes selected access in plain English", () => {
   ]);
 });
 
-test("detects incomplete draft groups before submission", () => {
+test("ignores empty groups when deciding whether the draft can be saved", () => {
   assert.equal(
     groupsAreComplete([
       {
@@ -159,6 +159,25 @@ test("detects incomplete draft groups before submission", () => {
         services: ["turn_on"],
         entityIds: [],
         allowNoEntity: false
+      }
+    ]),
+    true
+  );
+
+  assert.equal(
+    groupsAreComplete([
+      {
+        id: "light",
+        kind: "service",
+        domain: "light",
+        services: ["turn_on"],
+        entityIds: [],
+        allowNoEntity: false
+      },
+      {
+        id: "state",
+        kind: "state",
+        entityIds: []
       }
     ]),
     false
@@ -182,4 +201,30 @@ test("detects incomplete draft groups before submission", () => {
     ]),
     true
   );
+});
+
+test("ignores incomplete groups in the access summary", () => {
+  const summary = buildAccessSummary([
+    {
+      id: "light",
+      kind: "service",
+      domain: "light",
+      services: ["turn_on"],
+      entityIds: ["light.kitchen"],
+      allowNoEntity: false
+    },
+    {
+      id: "switch",
+      kind: "service",
+      domain: "switch",
+      services: ["turn_on"],
+      entityIds: [],
+      allowNoEntity: false
+    }
+  ]);
+
+  assert.equal(summary.domainCount, 1);
+  assert.equal(summary.serviceCount, 1);
+  assert.equal(summary.entityCount, 1);
+  assert.deepEqual(summary.lines, ["Control selected light entities with turn_on."]);
 });
