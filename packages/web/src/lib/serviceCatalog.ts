@@ -15,6 +15,10 @@ export function servicesForDomain(domain: string, services: HaServiceCatalog[]):
   return services.find((entry) => entry.domain === domain)?.services ?? fallbackServices[domain] ?? [];
 }
 
+export function hasServiceActions(domain: string, services: HaServiceCatalog[]): boolean {
+  return servicesForDomain(domain, services).length > 0;
+}
+
 export function commonServicesForDomains(
   domains: string[],
   services: HaServiceCatalog[]
