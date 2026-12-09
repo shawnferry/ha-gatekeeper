@@ -127,15 +127,18 @@ export function groupIsComplete(group: PermissionGroup): boolean {
 }
 
 export function groupsAreComplete(groups: PermissionGroup[]): boolean {
-  return groups.length > 0 && groups.every(groupIsComplete);
+  return groups.some(groupIsComplete);
 }
 
 export function buildAccessSummary(groups: PermissionGroup[]): AccessSummary {
-  const serviceGroups = groups.filter(
+  const completeGroups = groups.filter(groupIsComplete);
+  const serviceGroups = completeGroups.filter(
     (group): group is ServicePermissionGroup => group.kind === "service"
   );
-  const stateGroup = groups.find((group): group is StatePermissionGroup => group.kind === "state");
-  const entityIds = unique(groups.flatMap((group) => group.entityIds));
+  const stateGroup = completeGroups.find(
+    (group): group is StatePermissionGroup => group.kind === "state"
+  );
+  const entityIds = unique(completeGroups.flatMap((group) => group.entityIds));
   const lines: string[] = [];
 
   for (const group of serviceGroups) {

@@ -43,6 +43,7 @@ export function BulkEntityDialog({
 }: BulkEntityDialogProps) {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [mode, setMode] = useState<"state" | "service">("state");
+  const [focusDomain, setFocusDomain] = useState<string | null>(null);
   const [serviceSelections, setServiceSelections] = useState<Record<string, string[]>>({});
 
   useEffect(() => {
@@ -52,6 +53,7 @@ export function BulkEntityDialog({
 
     setSelectedIds([]);
     setMode("state");
+    setFocusDomain(null);
     setServiceSelections({});
   }, [open]);
 
@@ -240,7 +242,7 @@ export function BulkEntityDialog({
               labelsAvailable={labelsAvailable}
               values={selectedIds}
               onChange={setSelectedIds}
-              domain={null}
+              domain={focusDomain}
               allowDomainFilter
               allowedDomains={mode === "service" ? controllableDomains : undefined}
               emptyText={
@@ -378,10 +380,17 @@ export function BulkEntityDialog({
                               </span>
                               <button
                                 type="button"
+                                className="text-[var(--primary)] hover:underline"
+                                onClick={() => setFocusDomain(domain)}
+                              >
+                                View
+                              </button>
+                              <button
+                                type="button"
                                 className="text-[var(--muted)] hover:text-[var(--foreground)] hover:underline"
                                 onClick={() => removeDomain(domain)}
                               >
-                                Remove
+                                Exclude
                               </button>
                             </span>
                           </div>

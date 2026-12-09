@@ -6,6 +6,7 @@ import {
   uniqueEntityIds
 } from "../lib/entityFilter";
 import { cn } from "../lib/utils";
+import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { Input } from "./ui/input";
@@ -51,15 +52,13 @@ export function EntityFilterPanel({
 }: EntityFilterPanelProps) {
   const domainFilterEnabled = allowDomainFilter ?? !domain;
   const [query, setQuery] = useState("");
-  const [domainFilter, setDomainFilter] = useState(
-    domainFilterEnabled ? "all" : domain ?? "all"
-  );
+  const [domainFilter, setDomainFilter] = useState(domain ?? "all");
   const [selectedLabelIds, setSelectedLabelIds] = useState<string[]>([]);
   const [selectedOnly, setSelectedOnly] = useState(false);
   const [pendingSelectAll, setPendingSelectAll] = useState<string[] | null>(null);
 
   useEffect(() => {
-    setDomainFilter(domainFilterEnabled ? "all" : domain ?? "all");
+    setDomainFilter(domain ?? "all");
     setQuery("");
     setSelectedLabelIds([]);
     setSelectedOnly(false);
@@ -306,11 +305,16 @@ export function EntityFilterPanel({
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted)]">
-        <span>
-          {filtered.length} matching · {values.length} selected total
-          {hiddenSelectedCount > 0 ? ` · ${hiddenSelectedCount} in other domains` : ""}
-          {hiddenMatchCount > 0 ? ` · showing first ${RESULT_LIMIT}` : ""}
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <span>{filtered.length} matching</span>
+          {values.length > 0 ? (
+            <Badge>{values.length} already selected</Badge>
+          ) : null}
+          {hiddenSelectedCount > 0 ? (
+            <span>{hiddenSelectedCount} in other domains</span>
+          ) : null}
+          {hiddenMatchCount > 0 ? <span>showing first {RESULT_LIMIT}</span> : null}
+        </div>
         <div className="flex flex-wrap gap-2">
           <Button
             size="sm"
@@ -318,7 +322,9 @@ export function EntityFilterPanel({
             onClick={() => requestSelectAll(matchingIds)}
             disabled={disabled || unselectedMatching.length === 0}
           >
-            Add {unselectedMatching.length} matching to selection
+            {unselectedMatching.length === 0
+              ? "All matching selected"
+              : `Select all ${unselectedMatching.length} matching`}
           </Button>
           <Button
             size="sm"
@@ -356,12 +362,13 @@ export function EntityFilterPanel({
                       <button
                         type="button"
                         className="text-xs text-[var(--muted)] hover:underline disabled:opacity-50"
+                        title="Remove the selected entities shown in this domain from the permission"
                         onClick={() =>
                           clearEntities(selectedInGroup.map((entity) => entity.entityId))
                         }
                         disabled={disabled}
                       >
-                        Clear {selectedInGroup.length}
+                        Clear {selectedInGroup.length} shown
                       </button>
                     ) : null}
                     <button

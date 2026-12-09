@@ -13,16 +13,22 @@ export type DomainOption = {
 type DomainPickerProps = {
   options: DomainOption[];
   onSelect: (domain: string) => void;
+  onPreview?: (domain: string) => void;
   disabled?: boolean;
 };
 
 function domainDetail(option: DomainOption): string {
   if (option.added) return "Added";
+  if (option.entityCount === 0) {
+    return option.serviceCount > 0
+      ? `No entities · ${option.serviceCount} service${option.serviceCount === 1 ? "" : "s"}`
+      : "No entities";
+  }
   if (option.serviceCount === 0) return "No services";
   return `${option.serviceCount} service${option.serviceCount === 1 ? "" : "s"}`;
 }
 
-export function DomainPicker({ options, onSelect, disabled }: DomainPickerProps) {
+export function DomainPicker({ options, onSelect, onPreview, disabled }: DomainPickerProps) {
   const [query, setQuery] = useState("");
   const [requestedIndex, setRequestedIndex] = useState(0);
   const baseId = useId();
@@ -30,7 +36,9 @@ export function DomainPicker({ options, onSelect, disabled }: DomainPickerProps)
   const listId = `${baseId}-list`;
   const listRef = useRef<HTMLDivElement | null>(null);
 
-  const availableCount = options.filter((option) => !option.added).length;
+  const availableCount = options.filter(
+    (option) => !option.added && option.entityCount > 0
+  ).length;
 
   const filtered = useMemo(() => {
     const lowered = query.trim().toLowerCase();
@@ -50,6 +58,10 @@ export function DomainPicker({ options, onSelect, disabled }: DomainPickerProps)
 
   const choose = (option: DomainOption | undefined) => {
     if (!option || option.added || disabled) return;
+    if (option.entityCount === 0) {
+      onPreview?.(option.domain);
+      return;
+    }
     onSelect(option.domain);
     setQuery("");
     setRequestedIndex(0);
@@ -87,7 +99,7 @@ export function DomainPicker({ options, onSelect, disabled }: DomainPickerProps)
           Add domain
         </label>
         <span className="text-xs text-[var(--muted)]">
-          {availableCount === 0 ? "All added" : `${availableCount} available`}
+          {availableCount === 0 ? "None available" : `${availableCount} available`}
         </span>
       </div>
 
@@ -125,7 +137,8 @@ export function DomainPicker({ options, onSelect, disabled }: DomainPickerProps)
         ) : (
           filtered.map((option, index) => {
             const isActive = Boolean(activeOption) && index === activeIndex;
-            const inert = option.added || Boolean(disabled);
+            const unavailable = option.added || Boolean(disabled);
+            const previewOnly = option.entityCount === 0;
             return (
               <div
                 key={option.domain}
@@ -137,9 +150,11 @@ export function DomainPicker({ options, onSelect, disabled }: DomainPickerProps)
                 onClick={() => choose(option)}
                 className={cn(
                   "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors",
-                  inert
+                  unavailable
                     ? "cursor-not-allowed text-[var(--muted)] opacity-60"
-                    : "cursor-pointer text-[var(--foreground)] hover:bg-[var(--surface-muted)]",
+                    : previewOnly
+                      ? "cursor-pointer text-[var(--muted)] hover:bg-[var(--surface-muted)]"
+                      : "cursor-pointer text-[var(--foreground)] hover:bg-[var(--surface-muted)]",
                   isActive &&
                     "bg-[var(--primary-soft)] text-[var(--primary)] ring-1 ring-inset ring-[var(--primary)]"
                 )}

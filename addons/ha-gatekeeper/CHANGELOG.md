@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.3
+
+- Show the existing selection as an "N already selected" badge and restore the
+  "Select all N matching" action label.
+- Add per-domain **View** and **Exclude** actions in the cross-domain bulk review;
+  scope per-domain clear actions to the currently shown/filtered entities.
+- Preview domains with no entities instead of adding empty groups, and add a
+  **Remove empty domains** action. Empty or incomplete groups no longer block
+  saving and are ignored when the token is saved.
+- Condense the cross-domain entry point to **Find entities** and fix the sidebar
+  button layout.
+
 ## 0.3.2
 
 - Clarified selection counts with total selected versus matching entities, and
