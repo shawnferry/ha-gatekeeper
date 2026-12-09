@@ -203,6 +203,26 @@ test("ignores empty groups when deciding whether the draft can be saved", () => 
   );
 });
 
+test("summarizes an entity-less service group correctly", () => {
+  const summary = buildAccessSummary([
+    {
+      id: "homeassistant",
+      kind: "service",
+      domain: "homeassistant",
+      services: ["restart"],
+      entityIds: [],
+      allowNoEntity: true
+    }
+  ]);
+
+  assert.deepEqual(summary.lines, [
+    "Call homeassistant services without an entity target: restart."
+  ]);
+  assert.equal(summary.domainCount, 1);
+  assert.equal(summary.serviceCount, 1);
+  assert.equal(summary.entityCount, 0);
+});
+
 test("ignores incomplete groups in the access summary", () => {
   const summary = buildAccessSummary([
     {

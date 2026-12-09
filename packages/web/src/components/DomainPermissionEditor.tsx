@@ -59,6 +59,7 @@ export function DomainPermissionEditor({
   const [bulkOpen, setBulkOpen] = useState(false);
   const [addingDomain, setAddingDomain] = useState(false);
   const [previewDomain, setPreviewDomain] = useState<string | null>(null);
+  const [previewServices, setPreviewServices] = useState<string[]>([]);
   const groupNav = useRef<HTMLDivElement>(null);
   const pendingGroupFocus = useRef(false);
   const selectedGroup = groups.find((group) => group.id === selectedId) ?? groups[0];
@@ -152,6 +153,51 @@ export function DomainPermissionEditor({
       : group.entityIds.length === 0 && !group.allowNoEntity
   ).length;
 
+  const openPreview = (domain: string) => {
+    setPreviewDomain(domain);
+    setPreviewServices([]);
+  };
+
+  const addEntityLessGroup = () => {
+    if (!previewDomain || previewServices.length === 0) {
+      return;
+    }
+
+    const existing = groups.find(
+      (group): group is ServicePermissionGroup =>
+        group.kind === "service" && group.domain === previewDomain
+    );
+
+    if (existing) {
+      onChange(
+        groups.map((group) =>
+          group.id === existing.id
+            ? {
+                ...existing,
+                allowNoEntity: true,
+                services: Array.from(new Set([...existing.services, ...previewServices]))
+              }
+            : group
+        )
+      );
+      setSelectedId(existing.id);
+    } else {
+      const nextGroup: ServicePermissionGroup = {
+        id: previewDomain,
+        kind: "service",
+        domain: previewDomain,
+        services: previewServices,
+        entityIds: [],
+        allowNoEntity: true
+      };
+      onChange([...groups, nextGroup]);
+      setSelectedId(nextGroup.id);
+    }
+
+    setPreviewDomain(null);
+    setPreviewServices([]);
+  };
+
   const removeEmptyGroups = () => {
     const nextGroups = groups.filter((group) =>
       group.kind === "state"
@@ -225,6 +271,9 @@ export function DomainPermissionEditor({
 
   const serviceOptions =
     selectedGroup?.kind === "service" ? servicesForDomain(selectedGroup.domain, services) : [];
+  const previewAvailableServices = previewDomain
+    ? servicesForDomain(previewDomain, services)
+    : [];
 
   return (
     <>
@@ -282,7 +331,7 @@ export function DomainPermissionEditor({
           ) : null}
           {addingDomain ? (
             <div className="w-full">
-              <DomainPicker options={domainOptions} onSelect={addServiceGroup} onPreview={setPreviewDomain} disabled={disabled} />
+              <DomainPicker options={domainOptions} onSelect={addServiceGroup} onPreview={openPreview} disabled={disabled} />
             </div>
           ) : null}
         </div>
@@ -455,21 +504,47 @@ export function DomainPermissionEditor({
               {previewDomain} services
             </h2>
             <p className="mt-2 text-sm text-[var(--muted)]">
-              This domain has no entities in the current catalog, so it is not added to the
-              permission. Available services:
+              This domain has no entities in the current catalog. Select services to add it as
+              an entity-less service group.
             </p>
-            {servicesForDomain(previewDomain, services).length > 0 ? (
-              <ul className="mt-3 space-y-1 rounded-md border border-[var(--border)] bg-[var(--surface-muted)] p-3 font-mono text-xs text-[var(--muted)]">
-                {servicesForDomain(previewDomain, services).map((service) => (
-                  <li key={service}>{service}</li>
-                ))}
-              </ul>
+            {previewAvailableServices.length > 0 ? (
+              <div className="mt-3 space-y-1 rounded-md border border-[var(--border)] bg-[var(--surface-muted)] p-3">
+                {previewAvailableServices.map((service) => {
+                  const checked = previewServices.includes(service);
+                  return (
+                    <label
+                      key={service}
+                      className="flex items-center gap-2 text-xs text-[var(--foreground)]"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() =>
+                          setPreviewServices((previous) =>
+                            checked
+                              ? previous.filter((value) => value !== service)
+                              : [...previous, service]
+                          )
+                        }
+                        disabled={disabled}
+                      />
+                      <span className="font-mono">{service}</span>
+                    </label>
+                  );
+                })}
+              </div>
             ) : (
               <p className="mt-3 text-sm text-[var(--muted)]">No services available.</p>
             )}
-            <div className="mt-4 flex justify-end">
-              <Button variant="secondary" onClick={() => setPreviewDomain(null)}>
+            <div className="mt-4 flex flex-wrap justify-end gap-2">
+              <Button variant="ghost" onClick={() => setPreviewDomain(null)}>
                 Close
+              </Button>
+              <Button
+                onClick={addEntityLessGroup}
+                disabled={disabled || previewServices.length === 0}
+              >
+                Add entity-less domain
               </Button>
             </div>
           </div>
