@@ -58,9 +58,25 @@ export function DomainPermissionEditor({
   const [selectedId, setSelectedId] = useState(groups[0]?.id ?? "light");
   const [bulkOpen, setBulkOpen] = useState(false);
   const [addingDomain, setAddingDomain] = useState(false);
+  const [previewDomain, setPreviewDomain] = useState<string | null>(null);
   const groupNav = useRef<HTMLDivElement>(null);
   const pendingGroupFocus = useRef(false);
   const selectedGroup = groups.find((group) => group.id === selectedId) ?? groups[0];
+
+  useEffect(() => {
+    if (!previewDomain) {
+      return;
+    }
+
+    function handleKey(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setPreviewDomain(null);
+      }
+    }
+
+    document.addEventListener("keydown", handleKey);
+    return () => document.removeEventListener("keydown", handleKey);
+  }, [previewDomain]);
 
   const domainOptions = useMemo<DomainOption[]>(() => {
     const entityCounts = new Map<string, number>();
@@ -128,6 +144,22 @@ export function DomainPermissionEditor({
     onChange([...groups, nextGroup]);
     setSelectedId(nextGroup.id);
     setAddingDomain(false);
+  };
+
+  const emptyGroupCount = groups.filter((group) =>
+    group.kind === "state"
+      ? group.entityIds.length === 0
+      : group.entityIds.length === 0 && !group.allowNoEntity
+  ).length;
+
+  const removeEmptyGroups = () => {
+    const nextGroups = groups.filter((group) =>
+      group.kind === "state"
+        ? group.entityIds.length > 0
+        : group.entityIds.length > 0 || group.allowNoEntity
+    );
+    onChange(nextGroups);
+    setSelectedId(nextGroups[0]?.id ?? "light");
   };
 
   const handleBulkAdd = (addition: BulkEntityAdd) => {
@@ -240,17 +272,17 @@ export function DomainPermissionEditor({
           <Button size="sm" variant="secondary" disabled={disabled || hasStateGroup} onClick={addStateGroup}>
             Add state reads
           </Button>
-          <Button
-            size="sm"
-            variant="secondary"
-            disabled={disabled}
-            onClick={() => setBulkOpen(true)}
-          >
+          <Button size="sm" variant="secondary" disabled={disabled} onClick={() => setBulkOpen(true)}>
             Find entities across domains
           </Button>
+          {emptyGroupCount > 0 ? (
+            <button type="button" className="text-xs text-[var(--muted)] hover:text-[var(--foreground)]" disabled={disabled} onClick={removeEmptyGroups}>
+              Remove empty domains ({emptyGroupCount})
+            </button>
+          ) : null}
           {addingDomain ? (
             <div className="w-full">
-              <DomainPicker options={domainOptions} onSelect={addServiceGroup} disabled={disabled} />
+              <DomainPicker options={domainOptions} onSelect={addServiceGroup} onPreview={setPreviewDomain} disabled={disabled} />
             </div>
           ) : null}
         </div>
@@ -406,6 +438,43 @@ export function DomainPermissionEditor({
         onClose={() => setBulkOpen(false)}
         onAdd={handleBulkAdd}
       />
+
+      {previewDomain ? (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-sm"
+          onClick={() => setPreviewDomain(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="domain-preview-title"
+            className="w-full max-w-md rounded-lg border border-[var(--border)] bg-[var(--surface)] p-5 shadow-xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <h2 id="domain-preview-title" className="text-lg font-semibold">
+              {previewDomain} services
+            </h2>
+            <p className="mt-2 text-sm text-[var(--muted)]">
+              This domain has no entities in the current catalog, so it is not added to the
+              permission. Available services:
+            </p>
+            {servicesForDomain(previewDomain, services).length > 0 ? (
+              <ul className="mt-3 space-y-1 rounded-md border border-[var(--border)] bg-[var(--surface-muted)] p-3 font-mono text-xs text-[var(--muted)]">
+                {servicesForDomain(previewDomain, services).map((service) => (
+                  <li key={service}>{service}</li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-3 text-sm text-[var(--muted)]">No services available.</p>
+            )}
+            <div className="mt-4 flex justify-end">
+              <Button variant="secondary" onClick={() => setPreviewDomain(null)}>
+                Close
+              </Button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </>
   );
 }
