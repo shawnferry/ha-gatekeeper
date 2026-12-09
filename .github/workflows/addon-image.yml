@@ -1,6 +1,7 @@
 name: Add-on Image
 
 on:
+  workflow_dispatch:
   pull_request:
     paths:
       - ".github/workflows/addon-image.yml"
