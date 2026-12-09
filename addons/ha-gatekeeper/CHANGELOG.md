@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1
+
+- Service-control bulk add now filters out domains without service actions and
+  offers to remove already-selected read-only entities, so selecting sensors no
+  longer blocks controllable domains.
+
 ## 0.3.0
 
 - Admin entity picker now supports text/`*`/`?` matching, domain and label filters,
