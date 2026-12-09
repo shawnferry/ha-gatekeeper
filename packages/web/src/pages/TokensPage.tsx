@@ -1,5 +1,6 @@
 import { Fragment, useState } from "react";
 import type { Client, HaEntity, HaLabel, HaServiceCatalog, TokenPermission } from "../api";
+import { AccessReportDialog } from "../components/AccessReportDialog";
 import { DomainPermissionEditor } from "../components/DomainPermissionEditor";
 import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
@@ -53,6 +54,8 @@ export function TokensPage({
   const [draftGroups, setDraftGroups] = useState<PermissionGroup[]>([]);
   const [bundleBaseUrl, setBundleBaseUrl] = useState(() => getDefaultGatekeeperBaseUrl());
   const [bundleErrorClientId, setBundleErrorClientId] = useState<string | null>(null);
+  const [reportClientId, setReportClientId] = useState<string | null>(null);
+  const reportClient = clients.find((client) => client.id === reportClientId) ?? null;
 
   function handleDownloadBundle(client: Client): void {
     setBundleErrorClientId(null);
@@ -151,6 +154,13 @@ export function TokensPage({
                         <Button
                           size="sm"
                           variant="secondary"
+                          onClick={() => setReportClientId(client.id)}
+                        >
+                          Report
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="secondary"
                           onClick={() => {
                             setEditingClientId(client.id);
                             setDraftGroups(permissionsToGroups(client.permissions));
@@ -226,6 +236,11 @@ export function TokensPage({
           </Table>
         </CardContent>
       </Card>
+
+      <AccessReportDialog
+        client={reportClient}
+        onClose={() => setReportClientId(null)}
+      />
     </div>
   );
 }

@@ -119,6 +119,35 @@ test("renders AGENT_USAGE service calls from merged capabilities", () => {
   assert.match(usage, /allowNoEntity=true/);
 });
 
+test("renders a per-domain permission matrix in AGENT_USAGE", () => {
+  const files = buildAgentBundleFiles({
+    clientName: "Matrix Agent",
+    baseUrl: "https://gatekeeper.example.test",
+    permissions: [
+      {
+        kind: "service",
+        domain: "light",
+        services: ["turn_on"],
+        entityIds: ["light.kitchen"]
+      },
+      {
+        kind: "service",
+        domain: "light",
+        services: ["turn_off"],
+        entityIds: ["light.kitchen", "light.entry"]
+      }
+    ],
+    tokenMode: "placeholder",
+    generatedAt: "2026-05-22T12:00:00.000Z"
+  });
+  const usage = files[0].content;
+
+  assert.match(usage, /## Permission matrix/);
+  assert.match(usage, /\| Entity \| turn_off \| turn_on \|/);
+  assert.match(usage, /light\.entry \| X \|/);
+  assert.match(usage, /light\.kitchen \| X \| X \|/);
+});
+
 test("generates placeholder bundle files in the exact path order", () => {
   const files = buildAgentBundleFiles({
     clientName: "Kitchen Agent",

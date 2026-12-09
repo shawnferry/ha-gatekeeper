@@ -55,12 +55,14 @@ export function EntityFilterPanel({
     domainFilterEnabled ? "all" : domain ?? "all"
   );
   const [selectedLabelIds, setSelectedLabelIds] = useState<string[]>([]);
+  const [selectedOnly, setSelectedOnly] = useState(false);
   const [pendingSelectAll, setPendingSelectAll] = useState<string[] | null>(null);
 
   useEffect(() => {
     setDomainFilter(domainFilterEnabled ? "all" : domain ?? "all");
     setQuery("");
     setSelectedLabelIds([]);
+    setSelectedOnly(false);
   }, [allowedDomains, domain, domainFilterEnabled]);
 
   const labelNameById = useMemo(
@@ -91,17 +93,25 @@ export function EntityFilterPanel({
     return counts;
   }, [visibleEntities]);
 
+  const selectedSet = useMemo(() => new Set(values), [values]);
+  const sourceEntities = useMemo(
+    () =>
+      selectedOnly
+        ? visibleEntities.filter((entity) => selectedSet.has(entity.entityId))
+        : visibleEntities,
+    [selectedOnly, selectedSet, visibleEntities]
+  );
+
   const filtered = useMemo(
     () =>
       filterEntities(
-        visibleEntities,
+        sourceEntities,
         { query, domain: domainFilter, labelIds: selectedLabelIds },
         labelNameById
       ),
-    [domainFilter, labelNameById, query, selectedLabelIds, visibleEntities]
+    [domainFilter, labelNameById, query, selectedLabelIds, sourceEntities]
   );
 
-  const selectedSet = useMemo(() => new Set(values), [values]);
   const entityById = useMemo(
     () => new Map(entities.map((entity) => [entity.entityId, entity])),
     [entities]
@@ -128,6 +138,7 @@ export function EntityFilterPanel({
   const hasFilters =
     query.trim() !== "" ||
     selectedLabelIds.length > 0 ||
+    selectedOnly ||
     (domainFilterEnabled && domainFilter !== "all");
 
   function toggle(entityId: string): void {
@@ -136,6 +147,11 @@ export function EntityFilterPanel({
     } else {
       onChange(uniqueEntityIds([...values, entityId]));
     }
+  }
+
+  function clearEntities(entityIds: string[]): void {
+    const ids = new Set(entityIds);
+    onChange(values.filter((entityId) => !ids.has(entityId)));
   }
 
   function requestSelectAll(entityIds: string[]): void {
@@ -159,6 +175,7 @@ export function EntityFilterPanel({
   function clearFilters(): void {
     setQuery("");
     setSelectedLabelIds([]);
+    setSelectedOnly(false);
     if (domainFilterEnabled) {
       setDomainFilter("all");
     }
@@ -271,6 +288,16 @@ export function EntityFilterPanel({
           </button>
         ))}
 
+        <Button
+          size="sm"
+          variant={selectedOnly ? "default" : "secondary"}
+          aria-pressed={selectedOnly}
+          onClick={() => setSelectedOnly((value) => !value)}
+          disabled={disabled || values.length === 0}
+        >
+          Selected only ({values.length})
+        </Button>
+
         {hasFilters ? (
           <Button size="sm" variant="ghost" onClick={clearFilters} disabled={disabled}>
             Clear filters
@@ -280,9 +307,9 @@ export function EntityFilterPanel({
 
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted)]">
         <span>
-          {filtered.length} matching, {visibleSelectedCount} selected
-          {hiddenSelectedCount > 0 ? ` (+${hiddenSelectedCount} hidden)` : ""}
-          {hiddenMatchCount > 0 ? ` (showing first ${RESULT_LIMIT})` : ""}
+          {filtered.length} matching · {values.length} selected total
+          {hiddenSelectedCount > 0 ? ` · ${hiddenSelectedCount} in other domains` : ""}
+          {hiddenMatchCount > 0 ? ` · showing first ${RESULT_LIMIT}` : ""}
         </span>
         <div className="flex flex-wrap gap-2">
           <Button
@@ -291,7 +318,7 @@ export function EntityFilterPanel({
             onClick={() => requestSelectAll(matchingIds)}
             disabled={disabled || unselectedMatching.length === 0}
           >
-            Select all {unselectedMatching.length} matching
+            Add {unselectedMatching.length} matching to selection
           </Button>
           <Button
             size="sm"
@@ -306,14 +333,17 @@ export function EntityFilterPanel({
 
       <div className="max-h-64 overflow-auto rounded-md border border-[var(--border)] bg-[var(--surface)] p-1">
         {filtered.length === 0 ? (
-          <p className="px-3 py-6 text-center text-sm text-[var(--muted)]">{emptyText}</p>
+          <p className="px-3 py-6 text-center text-sm text-[var(--muted)]">
+            {selectedOnly && values.length === 0 ? "No entities selected" : emptyText}
+          </p>
         ) : (
           <div className="space-y-2">
             {shownGroups.map((group) => {
               const fullGroup = fullGroupByDomain.get(group.domain) ?? group;
-              const fullGroupSelected = fullGroup.entities.every((entity) =>
+              const selectedInGroup = fullGroup.entities.filter((entity) =>
                 selectedSet.has(entity.entityId)
               );
+              const allSelected = selectedInGroup.length === fullGroup.entities.length;
 
               return (
               <div key={group.domain}>
@@ -321,16 +351,30 @@ export function EntityFilterPanel({
                   <span className="text-xs font-semibold uppercase text-[var(--muted)]">
                     {group.domain} ({fullGroup.entities.length})
                   </span>
-                  <button
-                    type="button"
-                    className="text-xs text-[var(--primary)] hover:underline disabled:opacity-50"
-                    onClick={() =>
-                      requestSelectAll(fullGroup.entities.map((entity) => entity.entityId))
-                    }
-                    disabled={disabled || fullGroupSelected}
-                  >
-                    Select all {fullGroup.entities.length}
-                  </button>
+                  <span className="flex items-center gap-2">
+                    {selectedInGroup.length > 0 ? (
+                      <button
+                        type="button"
+                        className="text-xs text-[var(--muted)] hover:underline disabled:opacity-50"
+                        onClick={() =>
+                          clearEntities(selectedInGroup.map((entity) => entity.entityId))
+                        }
+                        disabled={disabled}
+                      >
+                        Clear {selectedInGroup.length}
+                      </button>
+                    ) : null}
+                    <button
+                      type="button"
+                      className="text-xs text-[var(--primary)] hover:underline disabled:opacity-50"
+                      onClick={() =>
+                        requestSelectAll(fullGroup.entities.map((entity) => entity.entityId))
+                      }
+                      disabled={disabled || allSelected}
+                    >
+                      Select all {fullGroup.entities.length}
+                    </button>
+                  </span>
                 </div>
 
                 {group.entities.map((entity) => {
