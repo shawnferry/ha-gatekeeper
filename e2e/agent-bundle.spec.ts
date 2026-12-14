@@ -78,7 +78,6 @@ async function mockAdminApi(page: Page): Promise<void> {
   });
 }
 
-
 test("label search adds only the currently matching concrete service entity", async ({ page }) => {
   await mockAdminApi(page);
 
@@ -132,7 +131,9 @@ test("token access report shows service and state permissions", async ({ page })
   await page.getByRole("button", { name: "Tokens" }).click();
   await page.getByRole("button", { name: "Report" }).click();
 
-  await expect(page.getByRole("heading", { name: "Access report: Living Room Agent" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Access report: Living Room Agent" })
+  ).toBeVisible();
   await expect(page.getByRole("columnheader", { name: "turn_on" })).toBeVisible();
   await expect(page.getByText("light.living_room")).toBeVisible();
   await expect(page.getByText("sensor.living_room_temperature")).toBeVisible();
