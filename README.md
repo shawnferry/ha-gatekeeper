@@ -17,6 +17,8 @@ A single-container API gateway for Home Assistant that issues limited, audited b
 
 ![Entity selection filtered by a Home Assistant label, with concrete matching entities selected](docs/assets/screenshot-entity-selection.png)
 
+![Token access report showing service permissions by entity](docs/assets/screenshot-access-report.png)
+
 ## Home Assistant Add-on
 
 HA Gatekeeper can be installed as a custom Home Assistant add-on by adding this repository URL to the Home Assistant add-on store:
@@ -94,11 +96,15 @@ The e2e suite expects the local admin password from `E2E_ADMIN_PASSWORD`, or
 1. Use Quick Start to create a token.
 1. Find entities with text search, domain filters, and Home Assistant label filters. Search supports `*` and `?` patterns; these patterns only filter the current catalog.
 1. Use **Select all** to add current matches as concrete entity IDs; later entities are not included automatically.
-1. Select the Home Assistant services the token can use for those entities.
-1. Share only the generated gatekeeper bearer token with the caller.
+1. Use **Find entities** to add selected entities as state reads or service control across domains.
+1. Review the resulting permissions before sharing the generated Gatekeeper bearer token.
 1. Edit, rotate, disable, or delete the token later from the Tokens view.
 
 Entity labels and inherited device/area labels can filter the entity picker. Labels are not stored as permission grants or forwarded as Home Assistant targets. If the Home Assistant registry WebSocket is unavailable, exact entity selection still works, but label filters are disabled.
+
+Service control applies the selected services to every selected entity in that domain group. Cross-domain review supports a selected-only view and per-domain inspection, exclusion, and clearing; clear actions apply to the currently filtered entities. Domains without service actions are not added as service-control groups. Empty or incomplete groups are ignored when saving and can be removed from the editor.
+
+For services that intentionally need no entity target, preview a domain with no entities and explicitly select the services to allow. The access report in the Tokens view shows the resulting service/entity matrix, state-read entities, and any entity-less services.
 
 Each token has its own permission rules. For example, one token can allow `light.turn_on` and `light.turn_off` for `light.living_room`, allow `fan.turn_on` and `fan.turn_off` for `fan.bathroom`, and allow state reads for `binary_sensor.window`.
 

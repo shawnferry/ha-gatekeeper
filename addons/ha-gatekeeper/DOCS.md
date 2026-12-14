@@ -29,7 +29,10 @@ Use the admin UI to:
 
 - Create Gatekeeper bearer tokens.
 - Limit each token to selected service calls and state reads.
-- Find entities with text/`*`/`?` search, a domain filter, and label filters, then add current matches with **Select all**.
+- Find entities with text/`*`/`?` search, domain filters, and label filters; add current matches as concrete IDs with **Select all**.
+- Use **Find entities** to bulk-add current selections as state reads or service control across domains.
+- Review existing selections and inspect or exclude entities per domain before adding.
+- Open a token's access report to inspect its service/entity matrix.
 - Rotate, disable, or delete tokens.
 - Review the audit log.
 - Download an agent setup bundle for a token.
@@ -37,6 +40,8 @@ Use the admin UI to:
 **Select all** stores the concrete entity IDs that currently match. It does not create a wildcard rule, so entities added later are not included automatically. Labels filter the picker only; label targets are still rejected by the public API.
 
 Label filtering reads Home Assistant's label, entity, device, and area registries over the WebSocket API. Entity labels and inherited device/area labels can filter the list, but are not permission grants. If the registry connection is unavailable, exact entity selection still works and label filtering is disabled.
+
+Service-control permissions apply each selected service to every selected entity in that domain group. Domains without service actions are excluded from service-control bulk selection; they can still be selected for state reads. For intentionally entity-less services, preview a domain with no entities and explicitly choose the allowed services. Empty or incomplete groups are ignored when saving. The Tokens view's access report shows domain-level services, per-entity service access, state reads, and any entity-less services.
 
 The agent setup bundle contains endpoint details, allowed capabilities, example requests, and optional token material depending on the bundle settings. Share it only with the agent or operator that should receive that token.
 

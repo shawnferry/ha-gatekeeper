@@ -17,6 +17,13 @@ const client = {
     {
       kind: "state" as const,
       entityIds: ["sensor.living_room_temperature"]
+    },
+    {
+      kind: "service" as const,
+      domain: "script",
+      services: ["turn_on"],
+      entityIds: [],
+      allowNoEntity: true
     }
   ]
 };
@@ -72,12 +79,13 @@ async function mockAdminApi(page: Page): Promise<void> {
 }
 
 
-
 test("label search adds only the currently matching concrete service entity", async ({ page }) => {
   await mockAdminApi(page);
 
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Create scoped access", exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Create scoped access", exact: true })
+  ).toBeVisible();
   await page.getByRole("button", { name: "Find entities across domains" }).click();
   await page.getByLabel("Add label filter").selectOption("guest");
 
@@ -97,7 +105,9 @@ test("issued token can download an agent setup bundle and opt into live-token wa
   await mockAdminApi(page);
 
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Create scoped access", exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Create scoped access", exact: true })
+  ).toBeVisible();
 
   await page.getByRole("button", { name: "Select entities" }).click();
   await page.getByRole("button", { name: /Living Room/ }).click();
@@ -113,6 +123,20 @@ test("issued token can download an agent setup bundle and opt into live-token wa
 
   await page.getByLabel("Include bearer token in bundle").check();
   await expect(page.getByText("This bundle contains a live bearer token")).toBeVisible();
+});
+
+test("token access report shows service and state permissions", async ({ page }) => {
+  await mockAdminApi(page);
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Tokens" }).click();
+  await page.getByRole("button", { name: "Report" }).click();
+
+  await expect(page.getByRole("heading", { name: "Access report: Living Room Agent" })).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: "turn_on" })).toBeVisible();
+  await expect(page.getByText("light.living_room")).toBeVisible();
+  await expect(page.getByText("sensor.living_room_temperature")).toBeVisible();
+  await expect(page.getByText(/Entity-less calls allowed:.*turn_on/)).toBeVisible();
 });
 
 test("tokens list downloads placeholder-only agent bundle", async ({ page }) => {
