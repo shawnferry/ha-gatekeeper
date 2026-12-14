@@ -4,6 +4,7 @@
 <<<<<<< HEAD
 <<<<<<< HEAD
 <<<<<<< HEAD
+<<<<<<< HEAD
 ## Unreleased
 =======
 =======
@@ -47,16 +48,16 @@
   offers to remove already-selected read-only entities, so selecting sensors no
   longer blocks controllable domains.
 
+=======
+>>>>>>> a15bd5b (docs(web): document bulk permission review)
 ## 0.3.0
 >>>>>>> b37749a (fix(web): skip read-only domains in service-control bulk add)
 
-- Admin entity picker now supports text/`*`/`?` matching, domain and label filters,
-  multi-select, and select-all actions that store concrete entity IDs only.
-- Admin entity catalog now reads Home Assistant labels from the registry and shows
-  direct and inherited (device/area) labels.
-- Permission validation now rejects wildcard or non-canonical entity IDs such as
-  `all`, `*`, and `light.*`. Existing rows with those values are ignored until the
-  token permissions are edited and saved again.
+- Added registry-backed entity search with domain and label filters; selecting matches stores concrete entity IDs only, and labels remain filters rather than permission grants.
+- Added cross-domain bulk selection and review for state reads and service control, including selected-only review, per-domain actions, and handling for read-only domains.
+- Added an access report showing the effective per-domain service/entity matrix, state reads, and explicitly allowed entity-less services.
+- Added zero-entity domain previews for selecting entity-less services. Empty and incomplete groups are ignored when saving.
+- Rejected wildcard and non-canonical entity IDs in permission rules; existing invalid rows are ignored until permissions are edited and saved again.
 
 ## 0.3.0
 

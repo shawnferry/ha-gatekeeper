@@ -16,9 +16,22 @@ const client = {
     },
     {
       kind: "state" as const,
+<<<<<<< HEAD
       entityIds: ["sensor.living_room_temperature"],
     },
   ],
+=======
+      entityIds: ["sensor.living_room_temperature"]
+    },
+    {
+      kind: "service" as const,
+      domain: "script",
+      services: ["turn_on"],
+      entityIds: [],
+      allowNoEntity: true
+    }
+  ]
+>>>>>>> a15bd5b (docs(web): document bulk permission review)
 };
 
 async function mockAdminApi(page: Page): Promise<void> {
@@ -67,6 +80,30 @@ async function mockAdminApi(page: Page): Promise<void> {
   });
 }
 
+<<<<<<< HEAD
+=======
+
+test("label search adds only the currently matching concrete service entity", async ({ page }) => {
+  await mockAdminApi(page);
+
+  await page.goto("/");
+  await expect(
+    page.getByRole("heading", { name: "Create scoped access", exact: true })
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Find entities across domains" }).click();
+  await page.getByLabel("Add label filter").selectOption("guest");
+
+  const addMatching = page.getByRole("button", { name: "Select all 1 matching" });
+  await expect(addMatching).toBeEnabled();
+  await addMatching.click();
+  await page.getByRole("radio", { name: /Service control/ }).check();
+  await page.getByRole("button", { name: "Add 1 entity across 1 domain" }).click();
+
+  await expect(page.getByRole("button", { name: "light 1" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Living Room" })).toBeVisible();
+});
+
+>>>>>>> a15bd5b (docs(web): document bulk permission review)
 test("issued token can download an agent setup bundle and opt into live-token warning", async ({
   page,
 }) => {
@@ -74,7 +111,11 @@ test("issued token can download an agent setup bundle and opt into live-token wa
 
   await page.goto("/");
   await expect(
+<<<<<<< HEAD
     page.getByRole("heading", { name: "Create scoped access", exact: true }),
+=======
+    page.getByRole("heading", { name: "Create scoped access", exact: true })
+>>>>>>> a15bd5b (docs(web): document bulk permission review)
   ).toBeVisible();
 
   await page.getByRole("button", { name: "Select entities" }).click();
@@ -105,9 +146,27 @@ test("issued token can download an agent setup bundle and opt into live-token wa
   ).toBeVisible();
 });
 
+<<<<<<< HEAD
 test("tokens list downloads placeholder-only agent bundle", async ({
   page,
 }) => {
+=======
+test("token access report shows service and state permissions", async ({ page }) => {
+  await mockAdminApi(page);
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Tokens" }).click();
+  await page.getByRole("button", { name: "Report" }).click();
+
+  await expect(page.getByRole("heading", { name: "Access report: Living Room Agent" })).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: "turn_on" })).toBeVisible();
+  await expect(page.getByText("light.living_room")).toBeVisible();
+  await expect(page.getByText("sensor.living_room_temperature")).toBeVisible();
+  await expect(page.getByText(/Entity-less calls allowed:.*turn_on/)).toBeVisible();
+});
+
+test("tokens list downloads placeholder-only agent bundle", async ({ page }) => {
+>>>>>>> a15bd5b (docs(web): document bulk permission review)
   await mockAdminApi(page);
 
   await page.goto("/");
