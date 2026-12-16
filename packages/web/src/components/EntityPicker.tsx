@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { HaEntity, HaLabel } from "../api";
 import { EntityFilterPanel } from "./EntityFilterPanel";
 import { Button } from "./ui/button";
@@ -27,6 +27,7 @@ export function EntityPicker({
   disabled
 }: EntityPickerProps) {
   const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
   const nameByEntityId = useMemo(
     () => new Map(entities.map((entity) => [entity.entityId, entity.name])),
@@ -40,13 +41,21 @@ export function EntityPicker({
         ? nameByEntityId.get(values[0]) ?? values[0]
         : `${values.length} selected`;
 
-  useEffect(() => {
+  const shouldRestoreTriggerFocus = useRef(false);
+
+  useLayoutEffect(() => {
     if (!open) {
+      if (shouldRestoreTriggerFocus.current) {
+        shouldRestoreTriggerFocus.current = false;
+        triggerRef.current?.focus({ preventScroll: true });
+      }
       return;
     }
 
     function handleKey(event: KeyboardEvent) {
       if (event.key === "Escape") {
+        event.preventDefault();
+        shouldRestoreTriggerFocus.current = true;
         setOpen(false);
       }
     }
@@ -58,6 +67,7 @@ export function EntityPicker({
   return (
     <div className="space-y-2">
       <Button
+        ref={triggerRef}
         type="button"
         variant="secondary"
         aria-expanded={open}
