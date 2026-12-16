@@ -1,62 +1,12 @@
 # Changelog
 
-<<<<<<< HEAD
-<<<<<<< HEAD
-<<<<<<< HEAD
-<<<<<<< HEAD
-<<<<<<< HEAD
 ## Unreleased
-=======
-=======
-=======
-=======
-## 0.3.4
 
-- The zero-entity domain preview can now add an entity-less service group with
-  explicitly selected services.
-
->>>>>>> a8baee0 (feat(web): add entity-less domain action to preview)
-## 0.3.3
-
-- Show the existing selection as an "N already selected" badge and restore the
-  "Select all N matching" action label.
-- Add per-domain **View** and **Exclude** actions in the cross-domain bulk review;
-  scope per-domain clear actions to the currently shown/filtered entities.
-- Preview domains with no entities instead of adding empty groups, and add a
-  **Remove empty domains** action. Empty or incomplete groups no longer block
-  saving and are ignored when the token is saved.
-- Condense the cross-domain entry point to **Find entities** and fix the sidebar
-  button layout.
-
->>>>>>> 32c6613 (fix(web): refine selection review and empty-domain handling)
-## 0.3.2
-
-- Clarified selection counts with total selected versus matching entities, and
-  changed the bulk action to "Add N matching to selection".
-- Added a **Selected only** filter for reviewing and editing existing entity
-  selections.
-- Added per-domain clear/remove actions in the entity picker and cross-domain
-  bulk review.
-- Clarified that service permissions apply to the whole domain group.
-- Added an access report with per-domain entity × service tables, and included
-  the same permission matrix in `AGENT_USAGE.md`.
-
->>>>>>> 750989b (feat(web): improve selection review and add access report)
-## 0.3.1
-
-- Service-control bulk add now filters out domains without service actions and
-  offers to remove already-selected read-only entities, so selecting sensors no
-  longer blocks controllable domains.
-
-=======
->>>>>>> a15bd5b (docs(web): document bulk permission review)
-## 0.3.0
->>>>>>> b37749a (fix(web): skip read-only domains in service-control bulk add)
-
-- Added registry-backed entity search with domain and label filters; selecting matches stores concrete entity IDs only, and labels remain filters rather than permission grants.
-- Added cross-domain bulk selection and review for state reads and service control, including selected-only review, per-domain actions, and handling for read-only domains.
+- Added registry-backed entity search with text/wildcard, domain, and label filters; selected matches remain concrete entity IDs.
+- Added cross-domain selection for state reads and service control, with shared-service review and per-domain inspection, exclusion, and clear actions.
+- Excluded read-only domains from service-control groups and added previews for zero-entity domains with explicitly selected entity-less services.
+- Empty or incomplete permission groups are ignored when saving and can be removed from the editor.
 - Added an access report showing the effective per-domain service/entity matrix, state reads, and explicitly allowed entity-less services.
-- Added zero-entity domain previews for selecting entity-less services. Empty and incomplete groups are ignored when saving.
 - Rejected wildcard and non-canonical entity IDs in permission rules; existing invalid rows are ignored until permissions are edited and saved again.
 
 ## 0.3.0

@@ -126,7 +126,6 @@ Cross-domain review supports selected-only views and per-domain inspection, excl
 
 For services that intentionally need no entity target, preview a domain with no entities and explicitly select the services to allow. The Tokens access report shows the effective service/entity matrix, state reads, and entity-less services.
 
-
 Each token has its own permission rules. For example, one token can allow `light.turn_on` and `light.turn_off` for `light.living_room`, allow `fan.turn_on` and `fan.turn_off` for `fan.bathroom`, and allow state reads for `binary_sensor.window`.
 
 ### Environment Notes
