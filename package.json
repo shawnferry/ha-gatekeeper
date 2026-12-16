@@ -18,7 +18,7 @@
     "prisma:generate": "npm run prisma:generate -w packages/server"
   },
   "devDependencies": {
-    "@playwright/test": "^1.60.0",
+    "@playwright/test": "1.66.0",
     "concurrently": "^8.2.2"
   }
 }
