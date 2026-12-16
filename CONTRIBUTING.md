@@ -43,6 +43,25 @@ npm run dev
 - `npm run prisma:generate` generates Prisma client code.
 - `npm run prisma:migrate` runs local dev migrations.
 
+## Branching and Pull Requests
+
+This project uses a git-flow style branching model.
+
+- `main` holds released code only. Do not open pull requests against `main`.
+- `develop` is the integration branch. **Open all pull requests against `develop`.**
+- Create your branch from the latest `develop`, for example `feature/<short-description>` for
+  new work or `fix/<short-description>` for bug fixes.
+- Maintainers cut releases from `develop` through `release/x.y.z` branches.
+
+If your pull request conflicts with `develop`, rebase onto the latest `develop` (or merge
+`develop` into your branch) and resolve the conflicts before asking for review.
+
+### Versions and changelog
+
+Do not bump the add-on `version` in `addons/ha-gatekeeper/config.yaml` in a feature or fix
+pull request. Maintainers set the version when preparing a release. You may describe your
+change under an "Unreleased" heading in `addons/ha-gatekeeper/CHANGELOG.md`.
+
 ## Pull Request Guidelines
 
 1. Keep PRs small and focused on a single change.
