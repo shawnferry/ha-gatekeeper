@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.3.0
+
+- Redesigned the admin console while keeping the original slate-and-teal light and dark themes and
+  the top navigation, on desktop and mobile.
+- Token creation is now a two-step flow: configure the services and entities, then review the exact
+  scope before issuing a key. Setup selections are preserved between the two steps, and failed
+  permission drafts are kept.
+- Added an explicit domain picker and collapsed the advanced entity-less access options.
+- Added token name and prefix search with status filters, activity search with result filters, and
+  loading, error, and empty states.
+- Token rotation now asks for confirmation, and clipboard feedback stays correct across rotation.
+- Bundled Inter locally (with its license) for consistent typography, with larger labels and controls.
+- Improved accessibility and mobile behavior: keyboard focus handling, dialog semantics, reduced
+  motion support, fixed setup actions that respect the device safe area, compact activity entries with
+  expandable details, and wrapping of long token names and IPv6 addresses.
+- Matched the 80-character token name limit with the API and fixed the generated empty-body examples
+  for explicitly permitted entity-less calls.
+- Documented the `develop` branching model and version rules in `CONTRIBUTING.md`.
+
 ## 0.2.0
 
 - Fixed a duplicated `/api` path segment when calling the Home Assistant Core API through the
