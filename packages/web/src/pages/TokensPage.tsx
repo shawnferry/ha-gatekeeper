@@ -7,6 +7,7 @@ import type {
   TokenPermission,
 } from "../api";
 import { DomainPermissionEditor } from "../components/DomainPermissionEditor";
+import { AccessReportDialog } from "../components/AccessReportDialog";
 import { Icon } from "../components/Icon";
 import { PageHeading } from "../components/PageHeading";
 import { CopyButton } from "../components/CopyButton";
@@ -74,6 +75,7 @@ export function TokensPage({
   onSavePermissions,
 }: TokensPageProps) {
   const [editingClientId, setEditingClientId] = useState<string | null>(null);
+  const [reportClient, setReportClient] = useState<Client | null>(null);
   const [draftGroups, setDraftGroups] = useState<PermissionGroup[]>([]);
   const [bundleBaseUrl, setBundleBaseUrl] = useState(() =>
     getDefaultGatekeeperBaseUrl(),
@@ -291,6 +293,13 @@ export function TokensPage({
                       <Button
                         size="sm"
                         variant="secondary"
+                        onClick={() => setReportClient(client)}
+                      >
+                        Report
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="secondary"
                         aria-label={`Download bundle for ${client.name}`}
                         onClick={() => handleDownloadBundle(client)}
                       >
@@ -433,6 +442,10 @@ export function TokensPage({
           </p>
         </CardContent>
       </Card>
+      <AccessReportDialog
+        client={reportClient}
+        onClose={() => setReportClient(null)}
+      />
     </div>
   );
 }

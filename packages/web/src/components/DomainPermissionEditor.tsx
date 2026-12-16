@@ -168,6 +168,7 @@ export function DomainPermissionEditor({
         group.kind === "service" && group.domain === previewDomain
     );
 
+    pendingGroupFocus.current = true;
     if (existing) {
       onChange(
         groups.map((group) =>
@@ -196,6 +197,7 @@ export function DomainPermissionEditor({
 
     setPreviewDomain(null);
     setPreviewServices([]);
+    setAddingDomain(false);
   };
 
   const removeEmptyGroups = () => {

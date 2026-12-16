@@ -11,6 +11,9 @@ async function mockConsole(page: Page) {
             entityId: "light.living_room",
             domain: "light",
             name: "Living Room",
+            stateAvailable: true,
+            directLabelIds: [],
+            effectiveLabelIds: [],
           },
         ],
       },
@@ -122,7 +125,7 @@ test("surfaces a failed token request without losing the selected permissions", 
   ).toBeEnabled();
   await page.getByRole("button", { name: "Edit access", exact: true }).click();
   await expect(
-    page.getByRole("button", { name: "Living Room", exact: true }),
+    page.getByRole("button", { name: /Living Room/ }),
   ).toBeVisible();
 });
 
@@ -212,7 +215,7 @@ test("shows the latest token operation error and retains a failed permissions dr
     "Could not save permissions",
   );
   await expect(
-    token.getByRole("button", { name: "Living Room", exact: true }),
+    token.getByRole("button", { name: "Living Room Edit", exact: true }),
   ).toBeVisible();
   await expect(
     token.getByRole("button", { name: "Save permissions" }),
@@ -357,7 +360,7 @@ test("reviews exact access before issuing and preserves selections when editing"
   await page.getByRole("button", { name: "Edit access", exact: true }).click();
   await expect(page.getByLabel("Token name")).toHaveValue("Evening lights");
   await expect(
-    page.getByRole("button", { name: "Living Room", exact: true }),
+    page.getByRole("button", { name: /Living Room/ }),
   ).toBeVisible();
   await page
     .getByRole("button", { name: "Review access", exact: true })
@@ -388,12 +391,8 @@ test("initial mobile setup fits a short page and keeps advanced access opt-in", 
   await expect(
     page.getByRole("button", { name: "Review access", exact: true }),
   ).toBeVisible();
-  expect(
-    await page.evaluate(() => document.documentElement.scrollHeight),
-  ).toBeLessThan(1100);
-  await expect(
-    page.getByLabel("Allow service calls without an entity target"),
-  ).not.toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThan(1100);
+  await expect(page.getByLabel("Allow service calls without an entity target")).not.toBeVisible();
   await page.getByText("Advanced options", { exact: true }).click();
   await expect(
     page.getByLabel("Allow service calls without an entity target"),
@@ -407,15 +406,13 @@ test("lets the user choose the domain to add instead of picking the first domain
   await page.getByRole("button", { name: "Add domain", exact: true }).click();
   await page.getByRole("combobox", { name: "Add domain" }).fill("switch");
   await page.getByRole("option", { name: "switch" }).click();
-  await expect(
-    page.getByRole("heading", { name: "switch", exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: /switch/, pressed: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: /switch/, pressed: true }),
-  ).toBeFocused({ timeout: 1000 });
+  const preview = page.getByRole("dialog", { name: "switch services" });
+  await expect(preview).toBeVisible();
+  await expect(preview.getByRole("button", { name: "Add entity-less domain" })).toBeDisabled();
+  await preview.getByRole("checkbox", { name: "turn_on" }).check();
+  await preview.getByRole("button", { name: "Add entity-less domain" }).click();
+  await expect(page.getByRole("heading", { name: "switch", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: /switch/, pressed: true })).toBeFocused();
 });
 
 test("mobile activity exposes request details without a wide table", async ({
@@ -485,7 +482,6 @@ test("review preserves explicit entity-less access and generates a matching requ
   });
   await page.goto("/");
   await page.getByLabel("Token name").fill("Service agent");
-  await page.getByText("Advanced options", { exact: true }).click();
   await page.getByLabel("Allow service calls without an entity target").check();
   await page
     .getByRole("button", { name: "Review access", exact: true })

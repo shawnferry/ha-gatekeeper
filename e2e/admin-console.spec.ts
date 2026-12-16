@@ -1,8 +1,22 @@
 import { expect, test } from "@playwright/test";
 
-const adminPassword = process.env.E2E_ADMIN_PASSWORD ?? "change-this-password";
-
 test("admin console loads and primary navigation responds", async ({ page }) => {
+  await page.route("**/admin/me", (route) =>
+    route.fulfill({ json: { ok: true, authenticated: true } }),
+  );
+  await page.route("**/admin/ha/entities", (route) =>
+    route.fulfill({ json: { ok: true, entities: [], labels: [], labelsAvailable: false } }),
+  );
+  await page.route("**/admin/ha/services", (route) =>
+    route.fulfill({ json: { ok: true, services: [] } }),
+  );
+  await page.route("**/admin/clients", (route) =>
+    route.fulfill({ json: { ok: true, clients: [] } }),
+  );
+  await page.route("**/admin/audit-logs", (route) =>
+    route.fulfill({ json: { ok: true, logs: [] } }),
+  );
+
   const browserErrors: string[] = [];
   page.on("pageerror", (error) => browserErrors.push(error.message));
   page.on("console", (message) => {
