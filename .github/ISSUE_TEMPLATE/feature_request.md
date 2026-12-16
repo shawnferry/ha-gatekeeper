@@ -2,7 +2,7 @@
 name: Feature request
 about: Propose an idea or improvement
 title: "[Feature]: "
-labels: ["enhancement"]
+labels: ["feature"]
 ---
 
 ## Problem Statement
