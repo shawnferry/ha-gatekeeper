@@ -405,10 +405,8 @@ test("lets the user choose the domain to add instead of picking the first domain
 }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Add domain", exact: true }).click();
-  await page.getByLabel("Domain to add").selectOption("switch");
-  await page
-    .getByRole("button", { name: "Add permission group", exact: true })
-    .click();
+  await page.getByRole("combobox", { name: "Add domain" }).fill("switch");
+  await page.getByRole("option", { name: "switch" }).click();
   await expect(
     page.getByRole("heading", { name: "switch", exact: true }),
   ).toBeVisible();

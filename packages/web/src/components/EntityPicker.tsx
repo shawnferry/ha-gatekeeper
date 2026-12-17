@@ -70,6 +70,7 @@ export function EntityPicker({
         ref={triggerRef}
         type="button"
         variant="secondary"
+        aria-label={triggerText}
         aria-expanded={open}
         className="w-full justify-between"
         onClick={() => setOpen((value) => !value)}

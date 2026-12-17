@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { HaEntity, HaLabel, HaServiceCatalog } from "../api";
 import type { PermissionGroup, ServicePermissionGroup, StatePermissionGroup } from "../lib/permissionGroups";
 import { uniqueEntityIds } from "../lib/entityFilter";
@@ -57,6 +57,9 @@ export function DomainPermissionEditor({
 }: DomainPermissionEditorProps) {
   const [selectedId, setSelectedId] = useState(groups[0]?.id ?? "light");
   const [bulkOpen, setBulkOpen] = useState(false);
+  const [addingDomain, setAddingDomain] = useState(false);
+  const groupNav = useRef<HTMLDivElement>(null);
+  const pendingGroupFocus = useRef(false);
   const selectedGroup = groups.find((group) => group.id === selectedId) ?? groups[0];
 
   const domainOptions = useMemo<DomainOption[]>(() => {
@@ -93,6 +96,12 @@ export function DomainPermissionEditor({
     }
   }, [groups, selectedGroup]);
 
+  useEffect(() => {
+    if (!pendingGroupFocus.current) return;
+    groupNav.current?.querySelector<HTMLButtonElement>("button[aria-pressed='true']")?.focus();
+    pendingGroupFocus.current = false;
+  }, [groups, selectedId]);
+
   const replaceGroup = (nextGroup: PermissionGroup) => {
     onChange(groups.map((group) => (group.id === nextGroup.id ? nextGroup : group)));
   };
@@ -100,20 +109,25 @@ export function DomainPermissionEditor({
   const removeSelectedGroup = () => {
     if (!selectedGroup || groups.length === 1) return;
     const nextGroups = groups.filter((group) => group.id !== selectedGroup.id);
+    pendingGroupFocus.current = true;
     onChange(nextGroups);
     setSelectedId(nextGroups[0]?.id ?? "light");
   };
 
   const addServiceGroup = (domain: string) => {
     const nextGroup = serviceGroup(domain, services);
+    pendingGroupFocus.current = true;
     onChange([...groups, nextGroup]);
     setSelectedId(nextGroup.id);
+    setAddingDomain(false);
   };
 
   const addStateGroup = () => {
     const nextGroup = stateGroup();
+    pendingGroupFocus.current = true;
     onChange([...groups, nextGroup]);
     setSelectedId(nextGroup.id);
+    setAddingDomain(false);
   };
 
   const handleBulkAdd = (addition: BulkEntityAdd) => {
@@ -183,13 +197,13 @@ export function DomainPermissionEditor({
   return (
     <>
       <div className="grid gap-4 lg:grid-cols-[220px_1fr]">
-        <aside className="rounded-lg border border-[var(--border)] bg-[var(--surface-muted)] p-3">
-        <div className="mb-3 flex items-center justify-between gap-3">
+        <aside className="lg:rounded-lg lg:border lg:border-[var(--border)] lg:bg-[var(--surface-muted)] lg:p-3">
+        <div className="mb-3 hidden items-center justify-between gap-3 lg:flex">
           <p className="text-xs font-semibold uppercase text-[var(--muted)]">Domains</p>
           <span className="text-xs text-[var(--muted)]">{groups.length} groups</span>
         </div>
 
-        <div className="space-y-2">
+        <div ref={groupNav} className="flex gap-2 overflow-x-auto lg:block lg:space-y-2">
           {groups.map((group) => {
             const selected = group.id === selectedGroup?.id;
             return (
@@ -197,9 +211,10 @@ export function DomainPermissionEditor({
                 key={group.id}
                 type="button"
                 disabled={disabled}
+                aria-pressed={selected}
                 onClick={() => setSelectedId(group.id)}
                 className={cn(
-                  "flex w-full items-center justify-between rounded-md px-3 py-2 text-left text-sm transition-colors",
+                  "flex shrink-0 items-center justify-between gap-3 rounded-md px-3 py-2 text-left text-sm transition-colors lg:w-full",
                   selected
                     ? "border border-[var(--primary-border)] bg-[var(--primary-soft)] text-[var(--primary)]"
                     : "border border-transparent text-[var(--muted)] hover:bg-[var(--surface)] hover:text-[var(--foreground)]"
@@ -212,21 +227,32 @@ export function DomainPermissionEditor({
           })}
         </div>
 
-        <div className="mt-4 border-t border-[var(--border)] pt-3">
-          <DomainPicker options={domainOptions} onSelect={addServiceGroup} disabled={disabled} />
-          <div className="mt-3 space-y-2">
-            <Button size="sm" variant="secondary" disabled={disabled || hasStateGroup} onClick={addStateGroup}>
-              Add state reads
-            </Button>
-            <Button
-              size="sm"
-              variant="secondary"
-              disabled={disabled}
-              onClick={() => setBulkOpen(true)}
-            >
-              Find entities across domains
-            </Button>
-          </div>
+        <div className="mt-2 flex flex-wrap gap-2 lg:mt-4 lg:border-t lg:border-[var(--border)] lg:pt-3">
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={disabled}
+            aria-expanded={addingDomain}
+            onClick={() => setAddingDomain((value) => !value)}
+          >
+            Add domain
+          </Button>
+          <Button size="sm" variant="secondary" disabled={disabled || hasStateGroup} onClick={addStateGroup}>
+            Add state reads
+          </Button>
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={disabled}
+            onClick={() => setBulkOpen(true)}
+          >
+            Find entities across domains
+          </Button>
+          {addingDomain ? (
+            <div className="w-full">
+              <DomainPicker options={domainOptions} onSelect={addServiceGroup} disabled={disabled} />
+            </div>
+          ) : null}
         </div>
       </aside>
 
@@ -274,7 +300,7 @@ export function DomainPermissionEditor({
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h3 className="text-lg font-semibold">{selectedGroup.domain}</h3>
-                <p className="text-sm text-[var(--muted)]">
+                <p className="hidden text-sm text-[var(--muted)] sm:block">
                   Control selected {selectedGroup.domain} entities.
                 </p>
               </div>
@@ -343,22 +369,25 @@ export function DomainPermissionEditor({
               />
             </div>
 
-            <label className="flex items-center gap-3 rounded-md border border-[var(--border)] bg-[var(--surface-muted)] p-3 text-sm">
-              <input
-                type="checkbox"
-                checked={selectedGroup.allowNoEntity}
-                disabled={disabled}
-                onChange={(event) =>
-                  replaceGroup({ ...selectedGroup, allowNoEntity: event.target.checked })
-                }
-              />
-              <span>
-                Allow service calls without an entity target
-                <span className="block text-xs text-[var(--muted)]">
-                  Use only for Home Assistant services that are intentionally entity-less.
+            <details key={selectedGroup.id} open={selectedGroup.allowNoEntity || undefined} className="border-t border-[var(--border)] pt-3">
+              <summary className="cursor-pointer text-xs text-[var(--muted)]">Advanced options</summary>
+              <label className="mt-2 flex items-center gap-3 rounded-md border border-[var(--border)] bg-[var(--surface-muted)] p-3 text-sm">
+                <input
+                  type="checkbox"
+                  checked={selectedGroup.allowNoEntity}
+                  disabled={disabled}
+                  onChange={(event) =>
+                    replaceGroup({ ...selectedGroup, allowNoEntity: event.target.checked })
+                  }
+                />
+                <span>
+                  Allow service calls without an entity target
+                  <span className="block text-xs text-[var(--muted)]">
+                    Use only for Home Assistant services that are intentionally entity-less.
+                  </span>
                 </span>
-              </span>
-            </label>
+              </label>
+            </details>
           </div>
         )}
         </section>
