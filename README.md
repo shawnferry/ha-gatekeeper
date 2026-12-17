@@ -34,6 +34,8 @@ The screenshots use demonstration entities and tokens.
 
 ![Cross-domain selection with service control](docs/assets/screenshot-cross-domain-control.png)
 
+![Previewing a domain with no entities](docs/assets/screenshot-empty-domain.png)
+
 [Entity selection in dark mode](docs/assets/screenshot-entity-dark.png)
 
 ![Token access report showing service permissions by entity](docs/assets/screenshot-access-report.png)

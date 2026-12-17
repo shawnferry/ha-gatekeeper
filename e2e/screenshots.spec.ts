@@ -52,4 +52,11 @@ test("capture entity selection screenshots", async ({ page }) => {
   await expect(dialog.getByText("2 entities across 2 domains", { exact: true })).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Add 2 entities across 2 domains" })).toBeEnabled();
   await page.screenshot({ path: "docs/assets/screenshot-cross-domain-control.png" });
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+
+  await page.getByRole("button", { name: "Add domain", exact: true }).click();
+  await page.getByRole("combobox", { name: "Add domain" }).fill("fan");
+  await page.getByRole("option", { name: /fan/ }).click();
+  await expect(page.getByRole("dialog", { name: "fan services" })).toBeVisible();
+  await page.screenshot({ path: "docs/assets/screenshot-empty-domain.png" });
 });
