@@ -90,7 +90,7 @@ test("label search adds only the currently matching concrete service entity", as
   await expect(
     page.getByRole("heading", { name: "Create scoped access", exact: true })
   ).toBeVisible();
-  await page.getByRole("button", { name: "Find entities", exact: true }).click();
+  await page.getByRole("button", { name: "Find entities across domains", exact: true }).click();
   await page.getByLabel("Add label filter").selectOption("guest");
 
   const addMatching = page.getByRole("button", { name: "Select all 1 matching" });

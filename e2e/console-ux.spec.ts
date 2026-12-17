@@ -215,7 +215,7 @@ test("shows the latest token operation error and retains a failed permissions dr
     "Could not save permissions",
   );
   await expect(
-    token.getByRole("button", { name: "Living Room Edit", exact: true }),
+    token.getByRole("button", { name: "Living Room", exact: true }),
   ).toBeVisible();
   await expect(
     token.getByRole("button", { name: "Save permissions" }),
@@ -482,6 +482,7 @@ test("review preserves explicit entity-less access and generates a matching requ
   });
   await page.goto("/");
   await page.getByLabel("Token name").fill("Service agent");
+  await page.getByText("Advanced options", { exact: true }).click();
   await page.getByLabel("Allow service calls without an entity target").check();
   await page
     .getByRole("button", { name: "Review access", exact: true })
