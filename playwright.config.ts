@@ -4,6 +4,7 @@ const port = process.env.E2E_PORT ?? "5173";
 
 export default defineConfig({
   testDir: "./e2e",
+  testIgnore: process.env.GENERATE_SCREENSHOTS === "1" ? undefined : "screenshots.spec.ts",
   timeout: 30_000,
   expect: {
     timeout: 10_000

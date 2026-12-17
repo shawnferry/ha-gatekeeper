@@ -30,6 +30,7 @@ Use the admin UI to:
 - Create Gatekeeper bearer tokens.
 - Limit each token to selected service calls and state reads.
 - Find entities with text/`*`/`?` search, a domain filter, and label filters, then add current matches with **Select all**.
+- Use **Find entities across domains** to add selected entities as state reads or service control. Existing domain groups retain their services; choose services for new groups.
 - Rotate, disable, or delete tokens.
 - Review the audit log.
 - Download an agent setup bundle for a token.

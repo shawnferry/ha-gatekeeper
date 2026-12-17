@@ -30,7 +30,11 @@ The screenshots use demonstration entities and tokens.
 [Mobile setup](docs/assets/screenshot-mobile-setup.png) ·
 [Mobile activity](docs/assets/screenshot-mobile-activity.png)
 
-![Entity selection filtered by a Home Assistant label, with concrete matching entities selected](docs/assets/screenshot-entity-selection.png)
+![Basic entity filtering by text and label](docs/assets/screenshot-basic-entity-filter.png)
+
+![Cross-domain selection with service control](docs/assets/screenshot-cross-domain-control.png)
+
+[Entity selection in dark mode](docs/assets/screenshot-entity-dark.png)
 
 ## Home Assistant Add-on
 
@@ -101,13 +105,16 @@ npm run e2e
 ```
 
 The e2e suite expects the local admin password from `E2E_ADMIN_PASSWORD`, or
-`change-this-password` when the variable is not set.
+`change-this-password` when the variable is not set. Screenshot generation is optional:
+`npm run e2e:screenshots` regenerates the documented entity-selection screenshots using demonstration data.
 
 ## Admin Workflow
 
 1. Log in to the admin dashboard.
 1. Use Quick Start to create a token.
-1. Select the exact Home Assistant entities and services the token can use.
+1. Filter entities by text, `*`/`?` patterns, domain, or Home Assistant labels.
+1. Use **Find entities across domains** to select entities for state reads or service control. Existing domain groups retain their services; choose services for new groups.
+1. Review the exact entities and services before issuing the token. **Select all** adds only current matches as concrete entity IDs; future entities are not included automatically.
 1. Share only the generated gatekeeper bearer token with the caller.
 1. Edit, rotate, disable, or delete the token later from the Tokens view.
 

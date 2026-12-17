@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "concurrently \"npm:dev -w packages/server\" \"npm:dev -w packages/web\"",
     "e2e": "playwright test",
+    "e2e:screenshots": "GENERATE_SCREENSHOTS=1 playwright test e2e/screenshots.spec.ts --project=chromium --workers=1",
     "e2e:ui": "playwright test --ui",
     "build": "npm run build -w packages/web && npm run build -w packages/server && npm run build -w packages/mcp",
     "build:mcp": "npm run build -w packages/mcp",
